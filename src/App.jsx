@@ -1,90 +1,74 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
-  CheckCircle2, Clock, AlertTriangle, ArrowRightLeft, Lock, ShieldCheck,
-  Users, Calendar, ClipboardList, BarChart3, History, LogOut, Play,
-  CheckSquare, Plus, Search, Filter, Download, Eye, Edit, Trash2,
-  Power, KeyRound, ChevronRight, AlertCircle, FileText, Building2,
-  UserCheck, RefreshCw, X, Check, Info, Sparkles, ArrowUpRight, Layers,
-  Database, Cloud, CloudOff, LogIn, User
+  CheckCircle2, Clock, AlertTriangle, ArrowRightLeft, ShieldCheck,
+  Users, Calendar, ClipboardList, BarChart3, History, Play,
+  CheckSquare, Plus, Download, Eye, Edit,
+  AlertCircle, FileText, Building2,
+  X, Check, Cloud, CloudOff, UserCheck
 } from 'lucide-react';
 
 // ============================================================================
-// 0. CONFIGURACIÓN DE CONEXIÓN A BASE DE DATOS REAL (SUPABASE)
+// 0. CONFIGURACIÓN DE CONEXIÓN DIRECTA A BASE DE DATOS (SUPABASE)
 // ============================================================================
 const SUPABASE_URL = import.meta?.env?.VITE_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = import.meta?.env?.VITE_SUPABASE_ANON_KEY || '';
 const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-// persistSession: false garantiza que cada vez que abran la app deban autenticarse
 const supabase = isCloudConfigured
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: true
-      }
-    })
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
 // ============================================================================
-// 1. ARQUITECTURA, MODELO DE DATOS INICIAL Y MOTOR DE REGLAS DE NEGOCIO
+// 1. DATOS INICIALES DE RESPALDO (SE SINCRONIZAN CON SUPABASE SI ESTÁ ACTIVO)
 // ============================================================================
 
 const INITIAL_TENANT = {
   id: '11111111-1111-1111-1111-111111111111',
   name: 'Grand Hotel Mediterráneo ****',
-  timezone: 'Europe/Madrid',
-  currency: 'EUR'
+  timezone: 'Europe/Madrid'
 };
 
 const INITIAL_USERS = [
   {
     id: 'u-admin-1',
     tenantId: INITIAL_TENANT.id,
-    name: 'Elena Rostova',
-    email: 'direccion@hotelmediterraneo.es',
-    pin: '1234',
+    name: 'Elena Rostova (Dirección)',
+    email: 'direccion@hotel.com',
     role: 'ADMIN',
     active: true,
     avatar: 'ER',
-    department: 'Dirección General',
-    lastLogin: '2026-12-08 08:30'
+    department: 'Dirección General'
   },
   {
     id: 'u-rec-1',
     tenantId: INITIAL_TENANT.id,
     name: 'Carlos Mendoza',
-    email: 'cmendoza@hotelmediterraneo.es',
-    pin: '1111',
+    email: 'cmendoza@hotel.com',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'CM',
-    department: 'Recepción - Mañana',
-    lastLogin: '2026-12-08 07:02'
+    department: 'Recepción - Mañana'
   },
   {
     id: 'u-rec-2',
     tenantId: INITIAL_TENANT.id,
     name: 'Lucía Fernández',
-    email: 'lfernandez@hotelmediterraneo.es',
-    pin: '2222',
+    email: 'lfernandez@hotel.com',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'LF',
-    department: 'Recepción - Tarde',
-    lastLogin: '2026-12-07 14:58'
+    department: 'Recepción - Tarde'
   },
   {
     id: 'u-rec-3',
     tenantId: INITIAL_TENANT.id,
     name: 'Javier Soler',
-    email: 'jsoler@hotelmediterraneo.es',
-    pin: '3333',
+    email: 'jsoler@hotel.com',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'JS',
-    department: 'Recepción - Noche',
-    lastLogin: '2026-12-07 22:55'
+    department: 'Recepción - Noche'
   }
 ];
 
@@ -97,8 +81,7 @@ const INITIAL_SHIFTS = [
     startTime: '07:00',
     endTime: '15:00',
     crossesMidnight: false,
-    assignedUserIds: ['u-rec-1'],
-    color: 'amber'
+    assignedUserIds: ['u-rec-1']
   },
   {
     id: 'shift-afternoon',
@@ -108,8 +91,7 @@ const INITIAL_SHIFTS = [
     startTime: '15:00',
     endTime: '23:00',
     crossesMidnight: false,
-    assignedUserIds: ['u-rec-2'],
-    color: 'blue'
+    assignedUserIds: ['u-rec-2']
   },
   {
     id: 'shift-night',
@@ -119,8 +101,7 @@ const INITIAL_SHIFTS = [
     startTime: '23:00',
     endTime: '07:00',
     crossesMidnight: true,
-    assignedUserIds: ['u-rec-3'],
-    color: 'indigo'
+    assignedUserIds: ['u-rec-3']
   }
 ];
 
@@ -135,10 +116,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
     shiftIds: ['shift-morning'],
     deadlineTime: '11:30',
-    estimatedMinutes: 30,
     priority: 'HIGH',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Revisar notas de reserva en PMS. Confirmar tarjeta de bienvenida firmada por Dirección.',
     requiresAdminReview: false,
     active: true
   },
@@ -152,10 +130,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
     shiftIds: ['shift-morning', 'shift-afternoon', 'shift-night'],
     deadlineTime: '14:45',
-    estimatedMinutes: 20,
     priority: 'URGENT',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Cualquier descuadre superior a 2€ debe reportarse inmediatamente en observaciones.',
     requiresAdminReview: false,
     active: true
   },
@@ -169,10 +144,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
     shiftIds: ['shift-night'],
     deadlineTime: '02:00',
-    estimatedMinutes: 25,
     priority: 'URGENT',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Comprobar que todos los documentos de identidad tienen número de soporte válido.',
     requiresAdminReview: false,
     active: true
   },
@@ -186,10 +158,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
     shiftIds: ['shift-night'],
     deadlineTime: '04:30',
-    estimatedMinutes: 45,
     priority: 'HIGH',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Verificar primero que no quedan check-ins pendientes del día sin marcar No-Show.',
     requiresAdminReview: false,
     active: true
   },
@@ -203,10 +172,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { daysOfWeek: [2] },
     shiftIds: ['shift-afternoon'],
     deadlineTime: '20:00',
-    estimatedMinutes: 40,
     priority: 'MEDIUM',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Adjuntar albaranes firmados en el envío por correo electrónico.',
     requiresAdminReview: true,
     active: true
   },
@@ -220,10 +186,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { anchorDate: '2026-11-24' },
     shiftIds: ['shift-morning'],
     deadlineTime: '13:00',
-    estimatedMinutes: 25,
     priority: 'HIGH',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Firmar hoja de custodia en el armario de seguridad.',
     requiresAdminReview: true,
     active: true
   },
@@ -237,10 +200,7 @@ const INITIAL_TASK_TEMPLATES = [
     scheduleConfig: { month: 12, day: 8 },
     shiftIds: ['shift-morning'],
     deadlineTime: '14:00',
-    estimatedMinutes: 60,
     priority: 'MEDIUM',
-    assignedRole: 'RECEPTIONIST',
-    instructions: 'Validar impuestos incluidos (IVA 10%) y suplementos de temporada alta.',
     requiresAdminReview: true,
     active: true
   }
@@ -384,7 +344,7 @@ const PENDING_REASONS = [
 ];
 
 // ============================================================================
-// 2. UTILIDADES DE CALENDARIO REAL Y CONTINUIDAD OPERATIVA
+// 2. UTILIDADES DE CALENDARIO REAL Y TURNOS NOCTURNOS
 // ============================================================================
 
 function shouldTemplateRunOnDate(template, dateStr) {
@@ -436,34 +396,26 @@ function calculateShiftDuration(startTime, endTime) {
 }
 
 // ============================================================================
-// 3. COMPONENTE PRINCIPAL DE LA APLICACIÓN
+// 3. COMPONENTE PRINCIPAL SIN AUTENTICACIÓN (ACCESO OPERATIVO DIRECTO)
 // ============================================================================
 
 export default function App() {
-  // Estado de Autenticación Obligatoria al Entrar
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authSession, setAuthSession] = useState(null);
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [selectedLocalUserId, setSelectedLocalUserId] = useState(INITIAL_USERS[1].id);
-  const [localPin, setLocalPin] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-
-  const [currentUser, setCurrentUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('workbench');
   const [operationalDate, setOperationalDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  // Estado operativo
+  // Estado operativo principal
   const [tenantName, setTenantName] = useState(INITIAL_TENANT.name);
   const [users, setUsers] = useState(INITIAL_USERS);
+  const [currentUserId, setCurrentUserId] = useState(INITIAL_USERS[1].id);
+  const [activeTab, setActiveTab] = useState('workbench');
+
   const [shifts, setShifts] = useState(INITIAL_SHIFTS);
   const [templates, setTemplates] = useState(INITIAL_TASK_TEMPLATES);
   const [taskInstances, setTaskInstances] = useState(INITIAL_TASK_INSTANCES);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [shiftReports, setShiftReports] = useState(INITIAL_SHIFT_REPORTS);
 
-  // Estado del Turno Activo del Recepcionista
+  // Estado del Turno Activo
   const [activeShiftSession, setActiveShiftSession] = useState(null);
   const [selectedShiftToStart, setSelectedShiftToStart] = useState('shift-morning');
 
@@ -476,65 +428,28 @@ export default function App() {
   const [viewingReportModal, setViewingReportModal] = useState(null);
   const [viewingTaskHistoryModal, setViewingTaskHistoryModal] = useState(null);
 
-  // Estados para Formularios de Administración
+  // Formularios de Administración
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [editingShift, setEditingShift] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
 
-  // Filtros de Informes
-  const [reportFilterEmployee, setReportFilterEmployee] = useState('ALL');
-  const [reportFilterShift, setReportFilterShift] = useState('ALL');
+  const currentUser = useMemo(
+    () => users.find((u) => u.id === currentUserId) || users[0],
+    [users, currentUserId]
+  );
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
 
-  // Cargar todas las tablas del hotel desde PostgreSQL (Supabase)
-  const loadCloudData = async (authUser) => {
+  // Cargar datos directamente desde Supabase al abrir la aplicación (sin login)
+  const loadCloudData = async () => {
     if (!supabase) return;
     setIsSyncing(true);
     try {
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('*, tenants(name)')
-        .eq('id', authUser.id)
-        .single();
-
-      if (profileData) {
-        if (!profileData.active) {
-          showToast('Tu cuenta está desactivada. Contacta con Dirección.', 'error');
-          await supabase.auth.signOut();
-          setIsAuthenticated(false);
-          setAuthSession(null);
-          return;
-        }
-
-        const mappedUser = {
-          id: profileData.id,
-          tenantId: profileData.tenant_id,
-          name: profileData.full_name,
-          email: authUser.email,
-          role: profileData.role,
-          active: profileData.active,
-          avatar: profileData.full_name
-            .split(' ')
-            .map((n) => n[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2),
-          department: profileData.department || 'Recepción'
-        };
-        setCurrentUser(mappedUser);
-        setIsAuthenticated(true);
-        if (profileData.tenants?.name) setTenantName(profileData.tenants.name);
-        setActiveTab(mappedUser.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
-      } else {
-        showToast('Usuario sin perfil asignado en tabla profiles.', 'error');
-        return;
-      }
-
       const [
+        { data: dbTenants },
         { data: dbUsers },
         { data: dbShifts },
         { data: dbTemplates },
@@ -542,7 +457,8 @@ export default function App() {
         { data: dbReports },
         { data: dbLogs }
       ] = await Promise.all([
-        supabase.from('profiles').select('*'),
+        supabase.from('tenants').select('*').limit(1),
+        supabase.from('profiles').select('*').eq('active', true),
         supabase.from('shifts').select('*'),
         supabase.from('task_templates').select('*'),
         supabase.from('task_instances').select('*'),
@@ -550,26 +466,37 @@ export default function App() {
         supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100)
       ]);
 
+      if (dbTenants?.[0]?.name) {
+        setTenantName(dbTenants[0].name);
+      }
+
       if (dbUsers?.length) {
-        setUsers(
-          dbUsers.map((u) => ({
-            id: u.id,
-            tenantId: u.tenant_id,
-            name: u.full_name,
-            email: u.email || '',
-            role: u.role,
-            active: u.active,
-            avatar: u.full_name.slice(0, 2).toUpperCase(),
-            department: u.department || 'Recepción'
-          }))
-        );
+        const mappedUsers = dbUsers.map((u) => ({
+          id: u.id,
+          tenantId: u.tenant_id || INITIAL_TENANT.id,
+          name: u.full_name,
+          email: u.email || '',
+          role: u.role,
+          active: u.active,
+          avatar: u.full_name
+            .split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2),
+          department: u.department || 'Recepción'
+        }));
+        setUsers(mappedUsers);
+        const firstReceptionist = mappedUsers.find((u) => u.role === 'RECEPTIONIST') || mappedUsers[0];
+        setCurrentUserId(firstReceptionist.id);
+        setActiveTab(firstReceptionist.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
       }
 
       if (dbShifts?.length) {
         setShifts(
           dbShifts.map((s) => ({
             id: s.id,
-            tenantId: s.tenant_id,
+            tenantId: s.tenant_id || INITIAL_TENANT.id,
             name: s.name,
             code: s.name.charAt(0).toUpperCase(),
             startTime: s.start_time.slice(0, 5),
@@ -585,7 +512,7 @@ export default function App() {
         setTemplates(
           dbTemplates.map((t) => ({
             id: t.id,
-            tenantId: t.tenant_id,
+            tenantId: t.tenant_id || INITIAL_TENANT.id,
             title: t.title,
             description: t.description || '',
             category: t.category || 'Operativa',
@@ -594,8 +521,7 @@ export default function App() {
             shiftIds: t.shift_ids || [],
             deadlineTime: t.deadline_time ? t.deadline_time.slice(0, 5) : '',
             priority: t.priority || 'MEDIUM',
-            requiresAdminReview: t.requires_admin_review,
-            instructions: t.instructions || '',
+            requiresAdminReview: t.requires_admin_review || false,
             active: t.active
           }))
         );
@@ -606,7 +532,7 @@ export default function App() {
           dbInstances.map((i) => ({
             id: i.id,
             templateId: i.template_id,
-            tenantId: i.tenant_id,
+            tenantId: i.tenant_id || INITIAL_TENANT.id,
             title: i.title,
             description: i.description || '',
             category: i.category || 'Operativa',
@@ -668,98 +594,61 @@ export default function App() {
         );
       }
     } catch (err) {
-      console.error('Error cargando datos de Supabase:', err);
-      showToast('Error al sincronizar con la nube.', 'error');
+      console.error('Error sincronizando datos con Supabase:', err);
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // Inicio de sesión real con correo y contraseña (Supabase Auth)
-  const handleCloudLogin = async (e) => {
-    e.preventDefault();
-    if (!supabase) return;
-    setAuthLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: authEmail.trim(),
-      password: authPassword
-    });
-    setAuthLoading(false);
-    if (error) {
-      showToast('Credenciales incorrectas o usuario no autorizado.', 'error');
-    } else if (data?.session?.user) {
-      setAuthSession(data.session);
-      setAuthPassword('');
-      await loadCloudData(data.session.user);
-      showToast('Acceso autorizado.', 'success');
+  useEffect(() => {
+    if (isCloudConfigured) {
+      loadCloudData();
     }
-  };
+  }, []);
 
-  // Inicio de sesión local por usuario y PIN (cuando no hay variables de nube)
-  const handleLocalLogin = (e) => {
-    e.preventDefault();
-    const userObj = users.find((u) => u.id === selectedLocalUserId);
-    if (!userObj) return;
-    if (!userObj.active) {
-      showToast('Este usuario está desactivado.', 'error');
-      return;
-    }
-    if (localPin !== userObj.pin) {
-      showToast('PIN incorrecto. Verifica tu código de acceso.', 'error');
-      return;
-    }
-    setCurrentUser(userObj);
-    setIsAuthenticated(true);
-    setLocalPin('');
-    setActiveTab(userObj.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
-    addAuditLog('USER_LOGIN', userObj.name, 'Inicio de sesión en terminal de recepción.', userObj);
-    showToast(`Bienvenido/a, ${userObj.name}`, 'success');
-  };
-
-  // Cerrar sesión / Bloquear terminal para el siguiente empleado
-  const handleLogout = async () => {
+  // Cambio rápido de operador activo en el puesto de recepción
+  const handleSwitchActiveUser = (newUserId) => {
     if (activeShiftSession) {
-      showToast('Tienes un turno abierto. Realiza el cierre de turno antes de salir.', 'error');
+      showToast('Tienes un turno abierto. Realiza el cierre de turno antes de cambiar de operador.', 'error');
       return;
     }
-    if (isCloudConfigured && supabase) {
-      await supabase.auth.signOut();
-    }
-    setAuthSession(null);
-    setIsAuthenticated(false);
-    setCurrentUser(null);
-    setAuthPassword('');
-    setLocalPin('');
+    const targetUser = users.find((u) => u.id === newUserId);
+    if (!targetUser) return;
+    setCurrentUserId(newUserId);
+    setActiveTab(targetUser.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
+    showToast(`Operador activo cambiado a: ${targetUser.name}`, 'info');
   };
 
-  const addAuditLog = async (action, entity, details, userOverride = null) => {
-    const actor = userOverride || currentUser;
-    if (!actor) return;
+  const addAuditLog = async (action, entity, details) => {
     const now = new Date();
     const timeStr = `${operationalDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const newLog = {
       id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
       timestamp: timeStr,
-      userId: actor.id,
-      userName: actor.name,
-      role: actor.role,
+      userId: currentUser.id,
+      userName: currentUser.name,
+      role: currentUser.role,
       action,
       entity,
       details
     };
     setAuditLogs((prev) => [newLog, ...prev]);
 
-    if (isCloudConfigured && supabase && authSession) {
+    if (isCloudConfigured && supabase) {
       await supabase.from('audit_logs').insert({
-        tenant_id: actor.tenantId || INITIAL_TENANT.id,
-        user_id: actor.id,
-        user_name: actor.name,
+        tenant_id: currentUser.tenantId || INITIAL_TENANT.id,
+        user_id: currentUser.id,
+        user_name: currentUser.name,
         action,
         entity,
         details
       });
     }
   };
+
+  // ============================================================================
+  // 4. LÓGICA DE INICIO DE TURNO Y CONTINUIDAD AUTOMÁTICA
+  // ============================================================================
 
   const handleStartShift = async () => {
     const shiftObj = shifts.find((s) => s.id === selectedShiftToStart);
@@ -804,7 +693,6 @@ export default function App() {
           priority: tpl.priority,
           deadlineTime: tpl.deadlineTime,
           requiresAdminReview: tpl.requiresAdminReview,
-          instructions: tpl.instructions,
           originalDate: operationalDate,
           originShiftId: shiftObj.id,
           originShiftName: shiftObj.name,
@@ -823,7 +711,7 @@ export default function App() {
     const finalInstances = [...updatedInstances, ...newlyGenerated];
     setTaskInstances(finalInstances);
 
-    if (isCloudConfigured && supabase && authSession) {
+    if (isCloudConfigured && supabase) {
       if (newlyGenerated.length > 0) {
         await supabase.from('task_instances').insert(
           newlyGenerated.map((n) => ({
@@ -957,7 +845,7 @@ export default function App() {
       })
     );
 
-    if (isCloudConfigured && supabase && authSession && updatedTaskRecord) {
+    if (isCloudConfigured && supabase && updatedTaskRecord) {
       await supabase
         .from('task_instances')
         .update({
@@ -969,8 +857,12 @@ export default function App() {
         .eq('id', taskId);
     }
 
-    showToast('Estado de tarea actualizado y registrado en historial.', 'success');
+    showToast('Estado de tarea actualizado.', 'success');
   };
+
+  // ============================================================================
+  // 5. CIERRE OBLIGATORIO DE TURNO Y TRANSFERENCIA SIN DUPLICADOS
+  // ============================================================================
 
   const handleConfirmCloseShift = async () => {
     const uncompleted = myShiftTasks.filter(
@@ -1030,7 +922,7 @@ export default function App() {
       })
     );
 
-    if (isCloudConfigured && supabase && authSession) {
+    if (isCloudConfigured && supabase) {
       for (const tr of transferredUpdates) {
         await supabase
           .from('task_instances')
@@ -1081,7 +973,7 @@ export default function App() {
 
     setShiftReports((prev) => [newReport, ...prev]);
 
-    if (isCloudConfigured && supabase && authSession) {
+    if (isCloudConfigured && supabase) {
       await supabase.from('shift_reports').insert({
         id: newReport.id,
         tenant_id: currentUser.tenantId || INITIAL_TENANT.id,
@@ -1134,7 +1026,7 @@ export default function App() {
       setTemplates((prev) =>
         prev.map((t) => (t.id === editingTemplate.id ? editingTemplate : t))
       );
-      if (isCloudConfigured && supabase && authSession) {
+      if (isCloudConfigured && supabase) {
         await supabase
           .from('task_templates')
           .update({
@@ -1160,7 +1052,7 @@ export default function App() {
         tenantId: currentUser.tenantId || INITIAL_TENANT.id
       };
       setTemplates((prev) => [created, ...prev]);
-      if (isCloudConfigured && supabase && authSession) {
+      if (isCloudConfigured && supabase) {
         await supabase.from('task_templates').insert({
           id: created.id,
           tenant_id: created.tenantId,
@@ -1192,7 +1084,7 @@ export default function App() {
 
     if (shiftPayload.id) {
       setShifts((prev) => prev.map((s) => (s.id === shiftPayload.id ? shiftPayload : s)));
-      if (isCloudConfigured && supabase && authSession) {
+      if (isCloudConfigured && supabase) {
         await supabase
           .from('shifts')
           .update({
@@ -1213,7 +1105,7 @@ export default function App() {
         tenantId: currentUser.tenantId || INITIAL_TENANT.id
       };
       setShifts((prev) => [...prev, created]);
-      if (isCloudConfigured && supabase && authSession) {
+      if (isCloudConfigured && supabase) {
         await supabase.from('shifts').insert({
           id: created.id,
           tenant_id: created.tenantId,
@@ -1232,39 +1124,55 @@ export default function App() {
 
   const handleSaveUser = async (e) => {
     e.preventDefault();
+    const initials = editingUser.name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+
     if (editingUser.id) {
-      setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? editingUser : u)));
-      if (isCloudConfigured && supabase && authSession) {
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === editingUser.id ? { ...editingUser, avatar: initials || 'US' } : u
+        )
+      );
+      if (isCloudConfigured && supabase) {
         await supabase
           .from('profiles')
           .update({
             full_name: editingUser.name,
+            email: editingUser.email,
             role: editingUser.role,
             department: editingUser.department,
             active: editingUser.active
           })
           .eq('id', editingUser.id);
       }
-      addAuditLog('USER_UPDATED', editingUser.name, `Datos o permisos actualizados (Rol: ${editingUser.role}, Activo: ${editingUser.active}).`);
-      showToast('Usuario actualizado correctamente.', 'success');
+      addAuditLog('USER_UPDATED', editingUser.name, `Datos o rol actualizados (${editingUser.role}).`);
+      showToast('Empleado actualizado en base de datos.', 'success');
     } else {
-      const initials = editingUser.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
+      const newId = crypto.randomUUID();
       const created = {
         ...editingUser,
-        id: `u-${Date.now()}`,
+        id: newId,
         tenantId: INITIAL_TENANT.id,
-        pin: editingUser.pin || '0000',
-        avatar: initials || 'US',
-        lastLogin: 'Nunca'
+        avatar: initials || 'US'
       };
       setUsers((prev) => [...prev, created]);
+      if (isCloudConfigured && supabase) {
+        await supabase.from('profiles').insert({
+          id: newId,
+          tenant_id: INITIAL_TENANT.id,
+          full_name: created.name,
+          email: created.email,
+          role: created.role,
+          department: created.department,
+          active: created.active
+        });
+      }
       addAuditLog('USER_CREATED', created.name, `Nuevo empleado registrado con rol ${created.role}.`);
-      showToast('Empleado creado correctamente.', 'success');
+      showToast('Empleado creado y guardado en base de datos.', 'success');
     }
     setEditingUser(null);
   };
@@ -1292,7 +1200,7 @@ export default function App() {
         };
       })
     );
-    if (isCloudConfigured && supabase && authSession) {
+    if (isCloudConfigured && supabase) {
       await supabase
         .from('task_instances')
         .update({ status: 'COMPLETED' })
@@ -1326,137 +1234,7 @@ export default function App() {
   };
 
   // ============================================================================
-  // 8. PANTALLA OBLIGATORIA DE AUTENTICACIÓN AL ENTRAR
-  // ============================================================================
-  if (!isAuthenticated || !currentUser) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 font-sans">
-        {/* Toast en pantalla de login */}
-        {toast && (
-          <div
-            className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border ${
-              toast.type === 'error'
-                ? 'bg-rose-900 text-white border-rose-700'
-                : 'bg-emerald-900 text-white border-emerald-700'
-            }`}
-          >
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <span className="text-sm font-medium">{toast.message}</span>
-          </div>
-        )}
-
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
-              <Building2 className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">
-                HotelOps <span className="text-amber-400 font-normal">FrontDesk</span>
-              </h1>
-              <p className="text-xs text-slate-400">
-                Identificación obligatoria del personal
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-3.5 flex items-center gap-3">
-            <Lock className="w-5 h-5 text-amber-400 shrink-0" />
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Para garantizar la trazabilidad de turnos y auditoría, inicia sesión con tu cuenta personal antes de operar.
-            </p>
-          </div>
-
-          {isCloudConfigured ? (
-            <form onSubmit={handleCloudLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Correo electrónico del usuario
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  placeholder="usuario@tuhotel.com"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Contraseña
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <LogIn className="w-4 h-4" />
-                {authLoading ? 'Verificando credenciales...' : 'Iniciar Sesión'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleLocalLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Selecciona tu usuario
-                </label>
-                <select
-                  value={selectedLocalUserId}
-                  onChange={(e) => setSelectedLocalUserId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
-                >
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} — {u.role === 'ADMIN' ? 'Dirección' : 'Recepción'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Código PIN de acceso
-                </label>
-                <input
-                  type="password"
-                  required
-                  maxLength={6}
-                  value={localPin}
-                  onChange={(e) => setLocalPin(e.target.value)}
-                  placeholder="Introduce tu PIN (ej: 1234 o 1111)"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm tracking-widest focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                Entrar al Sistema
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================================
-  // 9. INTERFAZ PRINCIPAL TRAS AUTENTICACIÓN
+  // 7. INTERFAZ PRINCIPAL DIRECTA (SIN LOGIN)
   // ============================================================================
 
   const kpiPendingReviewCount = taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length;
@@ -1501,7 +1279,7 @@ export default function App() {
                 </span>
                 {isCloudConfigured ? (
                   <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <Cloud className="w-3 h-3" /> {isSyncing ? 'Sincronizando...' : 'Nube Activa'}
+                    <Cloud className="w-3 h-3" /> {isSyncing ? 'Sincronizando...' : 'Base de Datos Activa'}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -1518,7 +1296,7 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-4">
             <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
               <Calendar className="w-4 h-4 text-amber-400" />
-              <span className="text-xs text-slate-300">Fecha Sistema:</span>
+              <span className="text-xs text-slate-300">Fecha:</span>
               <input
                 type="date"
                 value={operationalDate}
@@ -1527,36 +1305,28 @@ export default function App() {
               />
             </div>
 
-            {/* Perfil Autenticado + Botón de Salir/Cambiar Usuario */}
-            <div className="flex items-center gap-3 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                  currentUser.role === 'ADMIN'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-sky-500 text-white'
-                }`}
+            {/* Selector Rápido de Operador Activo (Sin contraseña) */}
+            <div className="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+              <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
+              <select
+                value={currentUser.id}
+                onChange={(e) => handleSwitchActiveUser(e.target.value)}
+                aria-label="Seleccionar operador activo"
+                className="bg-slate-800 text-xs font-bold text-white focus:outline-none cursor-pointer pr-1"
               >
-                {currentUser.avatar}
-              </div>
-              <div className="hidden sm:block">
-                <div className="text-xs font-bold text-white">{currentUser.name}</div>
-                <div className="text-[10px] text-slate-400">
-                  {currentUser.role === 'ADMIN' ? 'Dirección / Admin' : 'Recepción'}
-                </div>
-              </div>
-              <button
-                onClick={handleLogout}
-                title="Cerrar sesión / Cambiar de usuario"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Salir</span>
-              </button>
+                {users
+                  .filter((u) => u.active)
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.role === 'ADMIN' ? 'Dirección' : 'Recepción'})
+                    </option>
+                  ))}
+              </select>
             </div>
           </div>
         </div>
 
-        {/* NAVEGACIÓN PRINCIPAL SEGÚN ROL (RBAC) */}
+        {/* NAVEGACIÓN PRINCIPAL SEGÚN ROL */}
         <div className="bg-slate-800/60 border-t border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto py-1.5">
             {currentUser.role === 'RECEPTIONIST' ? (
@@ -1628,7 +1398,7 @@ export default function App() {
                   }`}
                 >
                   <Users className="w-4 h-4" />
-                  Usuarios y Roles
+                  Equipo y Roles
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_reports')}
@@ -1740,7 +1510,6 @@ export default function App() {
             ) : (
               /* PANEL CON TURNO ACTIVO */
               <div className="space-y-6">
-                {/* Cabecera del Turno Activo y Botón de Cierre Obligatorio */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -1786,7 +1555,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Lista de Tareas del Turno (Heredadas primero para máxima visibilidad) */}
+                {/* Lista de Tareas del Turno */}
                 <div className="space-y-3">
                   {myShiftTasks.length === 0 ? (
                     <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
@@ -1812,7 +1581,6 @@ export default function App() {
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                               <div className="space-y-2 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  {/* Etiqueta de Procedencia */}
                                   {isInherited ? (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
                                       <ArrowRightLeft className="w-3 h-3" />
@@ -1824,7 +1592,6 @@ export default function App() {
                                     </span>
                                   )}
 
-                                  {/* Prioridad */}
                                   <span
                                     className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
                                       task.priority === 'URGENT'
@@ -1862,7 +1629,6 @@ export default function App() {
                                 </h3>
                                 <p className="text-xs text-slate-600">{task.description}</p>
 
-                                {/* Trazabilidad de Herencia y Último Motivo */}
                                 {isInherited && (
                                   <div className="bg-amber-50/80 border border-amber-200/80 rounded-lg p-2.5 text-xs text-amber-950 space-y-1">
                                     <div>
@@ -1876,7 +1642,6 @@ export default function App() {
                                   </div>
                                 )}
 
-                                {/* Último comentario */}
                                 {task.comments.length > 0 && (
                                   <div className="text-xs text-slate-600 bg-slate-100 rounded-lg px-3 py-2">
                                     <strong>Última nota ({task.comments[task.comments.length - 1].userName}):</strong>{' '}
@@ -1885,7 +1650,6 @@ export default function App() {
                                 )}
                               </div>
 
-                              {/* Acciones Rápidas de Recepción */}
                               <div className="flex items-center gap-2 shrink-0 flex-wrap">
                                 <span
                                   className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
@@ -1971,11 +1735,10 @@ export default function App() {
         )}
 
         {/* ==================================================================== */}
-        {/* VISTAS DE DIRECCIÓN / ADMINISTRACIÓN (MÓDULOS A, B, F, G)            */}
+        {/* VISTAS DE DIRECCIÓN / ADMINISTRACIÓN                                 */}
         {/* ==================================================================== */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_dashboard' && (
           <div className="space-y-6">
-            {/* Tarjetas KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Tareas Activas / Heredadas</div>
@@ -2001,7 +1764,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Tareas pendientes de validación de Dirección */}
             {kpiPendingReviewCount > 0 && (
               <div className="bg-purple-50 border border-purple-200 rounded-2xl p-5 space-y-3">
                 <h3 className="text-sm font-bold text-purple-950 flex items-center gap-2">
@@ -2034,17 +1796,14 @@ export default function App() {
               </div>
             )}
 
-            {/* Monitor en tiempo real de todas las tareas activas y heredadas */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Supervisión de Continuidad Operativa en Tiempo Real
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Trazabilidad completa de tareas en curso y traspasadas entre turnos
-                  </p>
-                </div>
+              <div className="p-5 border-b border-slate-200">
+                <h3 className="text-base font-bold text-slate-900">
+                  Supervisión de Continuidad Operativa en Tiempo Real
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Trazabilidad completa de tareas en curso y traspasadas entre turnos
+                </p>
               </div>
               <div className="divide-y divide-slate-200">
                 {taskInstances.map((t) => (
@@ -2076,7 +1835,7 @@ export default function App() {
           </div>
         )}
 
-        {/* GESTIÓN DE TAREAS MAESTRAS (MÓDULO B) */}
+        {/* GESTIÓN DE TAREAS MAESTRAS */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_tasks' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -2138,7 +1897,7 @@ export default function App() {
           </div>
         )}
 
-        {/* GESTIÓN DE TURNOS (MÓDULO A) */}
+        {/* GESTIÓN DE TURNOS */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_shifts' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -2191,20 +1950,19 @@ export default function App() {
           </div>
         )}
 
-        {/* GESTIÓN DE USUARIOS Y ROLES (MÓDULO A) */}
+        {/* GESTIÓN DE EQUIPO Y ROLES */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_users' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Usuarios y Permisos del Hotel</h2>
-                <p className="text-xs text-slate-500">Cada empleado debe autenticarse con su cuenta antes de acceder</p>
+                <h2 className="text-lg font-bold text-slate-900">Equipo y Roles del Hotel</h2>
+                <p className="text-xs text-slate-500">Gestiona los miembros del equipo disponibles en el selector operativo</p>
               </div>
               <button
                 onClick={() =>
                   setEditingUser({
                     name: '',
                     email: '',
-                    pin: '0000',
                     role: 'RECEPTIONIST',
                     department: 'Recepción',
                     active: true
@@ -2213,7 +1971,7 @@ export default function App() {
                 className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Nuevo Usuario
+                Nuevo Empleado
               </button>
             </div>
 
@@ -2255,7 +2013,7 @@ export default function App() {
           </div>
         )}
 
-        {/* INFORMES Y AUDITORÍA (MÓDULOS F Y G) */}
+        {/* INFORMES Y AUDITORÍA */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_reports' && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2293,7 +2051,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* Bitácora de Auditoría */}
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
               <div className="p-5 border-b border-slate-200">
                 <h3 className="text-base font-bold text-slate-900">Bitácora de Auditoría del Sistema</h3>
@@ -2320,7 +2077,6 @@ export default function App() {
       {/* MODALES OPERATIVOS Y DE ADMINISTRACIÓN                               */}
       {/* ==================================================================== */}
 
-      {/* Modal Gestionar Tarea */}
       {selectedTaskModal && (
         <TaskManageModal
           task={selectedTaskModal}
@@ -2332,7 +2088,6 @@ export default function App() {
         />
       )}
 
-      {/* Modal Cierre Obligatorio de Turno */}
       {isClosingShiftModal && activeShiftSession && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
@@ -2427,7 +2182,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Ver Acta de Cierre */}
       {viewingReportModal && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
@@ -2496,7 +2250,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Trazabilidad de Tarea */}
       {viewingTaskHistoryModal && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
@@ -2545,7 +2298,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Editar Tarea Maestra */}
       {editingTemplate && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveTemplate} className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
@@ -2646,7 +2398,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Editar Turno */}
       {editingShift && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveShift} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
@@ -2701,12 +2452,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Editar Usuario */}
       {editingUser && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveUser} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
-              <h3 className="text-base font-bold">{editingUser.id ? 'Editar Usuario' : 'Nuevo Usuario'}</h3>
+              <h3 className="text-base font-bold">{editingUser.id ? 'Editar Empleado' : 'Nuevo Empleado'}</h3>
               <button type="button" onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
@@ -2725,7 +2475,6 @@ export default function App() {
                 <label className="block font-bold mb-1">Email</label>
                 <input
                   type="email"
-                  required
                   value={editingUser.email}
                   onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
                   className="w-full p-2.5 rounded-xl border border-slate-300"
@@ -2758,7 +2507,7 @@ export default function App() {
                   checked={editingUser.active}
                   onChange={(e) => setEditingUser({ ...editingUser, active: e.target.checked })}
                 />
-                <span className="font-bold">Cuenta activa</span>
+                <span className="font-bold">Empleado activo</span>
               </label>
             </div>
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -2766,7 +2515,7 @@ export default function App() {
                 Cancelar
               </button>
               <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
-                Guardar Usuario
+                Guardar Empleado
               </button>
             </div>
           </form>
@@ -2777,7 +2526,7 @@ export default function App() {
 }
 
 // ============================================================================
-// 10. SUBCOMPONENTE MODAL PARA GESTIÓN DETALLADA DE TAREA EN RECEPCIÓN
+// 8. SUBCOMPONENTE MODAL PARA GESTIÓN DETALLADA DE TAREA EN RECEPCIÓN
 // ============================================================================
 function TaskManageModal({ task, onClose, onUpdateStatus }) {
   const [status, setStatus] = useState(task.status);
