@@ -9,23 +9,34 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
-// COMPONENTE DE LOGOTIPO CORPORATIVO "CLOPY ROCAMAR"
+// 0. CONFIGURACIÓN DE CONEXIÓN DIRECTA A BASE DE DATOS (SUPABASE)
+// ============================================================================
+const SUPABASE_URL = import.meta?.env?.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = import.meta?.env?.VITE_SUPABASE_ANON_KEY || '';
+const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+const supabase = isCloudConfigured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+// ============================================================================
+// COMPONENTE DE LOGOTIPO CORPORATIVO "CLOPY ROCAMAR / CLOPY HOTELS"
 // ============================================================================
 function ClopyLogo({ variant = 'light', size = 'md' }) {
   const isLight = variant === 'light';
-  const mainColor = isLight ? '#FFFFFF' : '#006073';
-  const smileColor = isLight ? '#8EC7D0' : '#63A6B0';
-  const subColor = isLight ? '#D4EEF2' : '#006073';
-  const scaleClass = size === 'lg' ? 'h-14' : 'h-10';
+  const mainColor = isLight ? '#FFFFFF' : '#176B7A';
+  const smileColor = isLight ? '#F7C600' : '#4A9BAE';
+  const subColor = isLight ? '#BAE6FD' : '#176B7A';
+  const scaleClass = size === 'lg' ? 'h-12' : 'h-9';
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
-        viewBox="0 0 195 68"
+        viewBox="0 0 185 68"
         className={`${scaleClass} w-auto`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        aria-label="Clopy Rocamar"
+        aria-label="Clopy Rocamar - Clopy Hotels"
       >
         <text
           x="4"
@@ -70,13 +81,13 @@ function ClopyLogo({ variant = 'light', size = 'md' }) {
           py
         </text>
         <text
-          x="22"
+          x="26"
           y="59"
           fill={subColor}
           fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
           fontWeight="800"
           fontSize="11.5"
-          letterSpacing="3.4"
+          letterSpacing="3.2"
         >
           ROCAMAR
         </text>
@@ -91,7 +102,7 @@ function ClopyLogo({ variant = 'light', size = 'md' }) {
 
 const INITIAL_TENANT = {
   id: '11111111-1111-1111-1111-111111111111',
-  name: 'Clopy Rocamar',
+  name: 'Clopy Rocamar — Clopy Hotels',
   timezone: 'Europe/Madrid'
 };
 
@@ -516,41 +527,41 @@ function exportShiftReportToPDF(report, hotelName) {
       <title>Acta_Cierre_Clopy_Rocamar_${report.date}_${report.shiftName.replace(/\s+/g, '_')}</title>
       <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-        body { margin: 0; padding: 32px; color: #003844; background: #fff; font-size: 12px; line-height: 1.5; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #63A6B0; padding-bottom: 16px; margin-bottom: 24px; }
-        .brand-title { font-size: 24px; font-weight: 900; color: #006073; margin: 0; letter-spacing: -0.5px; }
-        .brand-sub { font-size: 10px; font-weight: 800; color: #63A6B0; letter-spacing: 3.2px; text-transform: uppercase; margin: 0; }
+        body { margin: 0; padding: 32px; color: #0f2933; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #008DB9; padding-bottom: 16px; margin-bottom: 24px; }
+        .brand-title { font-size: 22px; font-weight: 900; color: #176B7A; margin: 0; letter-spacing: -0.5px; }
+        .brand-sub { font-size: 10px; font-weight: 800; color: #008DB9; letter-spacing: 3px; text-transform: uppercase; margin: 0; }
         .doc-title { font-size: 13px; font-weight: 800; color: #E86C1F; text-transform: uppercase; letter-spacing: 0.5px; margin: 6px 0 0 0; }
         .meta-box { text-align: right; font-size: 11px; color: #475569; }
-        .grid-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f0f8f9; border: 1px solid #b8dce2; border-radius: 10px; padding: 14px; margin-bottom: 20px; }
-        .grid-info div strong { color: #006073; }
+        .grid-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 14px; margin-bottom: 20px; }
+        .grid-info div strong { color: #176B7A; }
         .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
-        .kpi-card { border: 1px solid #b8dce2; border-radius: 10px; padding: 10px; text-align: center; background: #f8fcfd; }
-        .kpi-val { font-size: 20px; font-weight: 800; color: #006073; }
+        .kpi-card { border: 1px solid #bae6fd; border-radius: 10px; padding: 10px; text-align: center; background: #fafdff; }
+        .kpi-val { font-size: 20px; font-weight: 800; color: #176B7A; }
         .kpi-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
-        h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #006073; border-bottom: 2px solid #63A6B0; padding-bottom: 5px; margin: 20px 0 10px 0; }
+        h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #176B7A; border-bottom: 2px solid #F7C600; padding-bottom: 5px; margin: 20px 0 10px 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-        th { background: #006073; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #006073; color: #ffffff; }
+        th { background: #176B7A; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #176B7A; color: #ffffff; }
         td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; vertical-align: top; }
         .badge-ok { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 10px; }
         .badge-pend { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #ffedd5; color: #9a3412; font-weight: 700; font-size: 10px; }
         .notes-box { background: #fffbeb; border-left: 4px solid #E86C1F; padding: 12px; border-radius: 4px; margin-bottom: 28px; }
         .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; page-break-inside: avoid; }
-        .sig-line { border-top: 1px solid #006073; padding-top: 6px; font-size: 11px; color: #475569; text-align: center; }
+        .sig-line { border-top: 1px solid #176B7A; padding-top: 6px; font-size: 11px; color: #475569; text-align: center; }
         .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
         @media print { body { padding: 16px; } .no-print { display: none; } }
       </style>
     </head>
     <body>
-      <div class="no-print" style="background:#006073;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+      <div class="no-print" style="background:#176B7A;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
         <span><strong>Vista previa de documento PDF — Clopy Rocamar</strong></span>
-        <button onclick="window.print()" style="background:#F7C600;color:#003844;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
+        <button onclick="window.print()" style="background:#F7C600;color:#0f2933;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
       </div>
 
       <div class="header">
         <div>
-          <p class="brand-title">Clopy Rocamar</p>
-          <p class="brand-sub">RECEPCIÓN • CONTROL OPERATIVO</p>
+          <p class="brand-title">clopy <span style="font-weight:400;font-size:15px;">ROCAMAR</span></p>
+          <p class="brand-sub">CLOPY HOTELS • RECEPCIÓN</p>
           <p class="doc-title">Acta Oficial de Cierre de Turno</p>
         </div>
         <div class="meta-box">
@@ -561,7 +572,7 @@ function exportShiftReportToPDF(report, hotelName) {
       </div>
 
       <div class="grid-info">
-        <div><strong>Hotel:</strong> Clopy Rocamar</div>
+        <div><strong>Establecimiento:</strong> ${hotelName}</div>
         <div><strong>Turno Cubierto:</strong> ${report.shiftName}</div>
         <div><strong>Responsable del Turno:</strong> ${report.userName}</div>
         <div><strong>Horario Registrado:</strong> ${report.startedAt} → ${report.closedAt}</div>
@@ -650,11 +661,11 @@ function exportShiftReportToPDF(report, hotelName) {
 
       <div class="signatures">
         <div class="sig-line">Firma Recepcionista Saliente<br/><strong>${report.userName}</strong></div>
-        <div class="sig-line">Dirección / Supervisión — Clopy Rocamar</div>
+        <div class="sig-line">Supervisión / Dirección Clopy Hotels</div>
       </div>
 
       <div class="footer">
-        Clopy Rocamar — Registro operativo de recepción verificable e inmutable
+        Clopy Rocamar • Clopy Hotels — Registro operativo de recepción verificable e inmutable
       </div>
 
       <script>
@@ -686,13 +697,13 @@ function exportEvaluationSummaryToPDF(evaluationStats, filteredReports, hotelNam
       <title>Informe_Evaluacion_Clopy_Rocamar_${new Date().toISOString().split('T')[0]}</title>
       <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-        body { margin: 0; padding: 32px; color: #003844; background: #fff; font-size: 12px; line-height: 1.5; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #63A6B0; padding-bottom: 14px; margin-bottom: 22px; }
-        .brand-title { font-size: 24px; font-weight: 900; color: #006073; margin: 0; }
+        body { margin: 0; padding: 32px; color: #0f2933; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #008DB9; padding-bottom: 14px; margin-bottom: 22px; }
+        .brand-title { font-size: 22px; font-weight: 900; color: #176B7A; margin: 0; }
         .doc-title { font-size: 13px; font-weight: 800; color: #E86C1F; text-transform: uppercase; margin: 4px 0 0 0; }
-        h2 { font-size: 13px; text-transform: uppercase; color: #006073; border-bottom: 2px solid #63A6B0; padding-bottom: 5px; margin: 22px 0 10px 0; }
+        h2 { font-size: 13px; text-transform: uppercase; color: #176B7A; border-bottom: 2px solid #F7C600; padding-bottom: 5px; margin: 22px 0 10px 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th { background: #006073; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #006073; color: #ffffff; }
+        th { background: #176B7A; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #176B7A; color: #ffffff; }
         td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; }
         .score-high { color: #15803d; font-weight: 800; }
         .score-mid { color: #E86C1F; font-weight: 800; }
@@ -700,18 +711,18 @@ function exportEvaluationSummaryToPDF(evaluationStats, filteredReports, hotelNam
       </style>
     </head>
     <body>
-      <div class="no-print" style="background:#006073;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+      <div class="no-print" style="background:#176B7A;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
         <span><strong>Informe Ejecutivo de Evaluación Operativa — Clopy Rocamar</strong></span>
-        <button onclick="window.print()" style="background:#F7C600;color:#003844;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
+        <button onclick="window.print()" style="background:#F7C600;color:#0f2933;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
       </div>
 
       <div class="header">
         <div>
-          <p class="brand-title">Clopy Rocamar</p>
+          <p class="brand-title">clopy <span style="font-weight:400;font-size:15px;">ROCAMAR</span></p>
           <p class="doc-title">Informe de Reportes y Evaluación de Desempeño — Recepción</p>
         </div>
         <div style="text-align:right;font-size:11px;color:#475569;">
-          <div><strong>Hotel:</strong> Clopy Rocamar</div>
+          <div><strong>Hotel:</strong> ${hotelName}</div>
           <div><strong>Filtro aplicado:</strong> ${dateFilterLabel}</div>
           <div><strong>Fecha emisión:</strong> ${new Date().toLocaleString('es-ES')}</div>
         </div>
@@ -1763,40 +1774,39 @@ export default function App() {
     const selectedPreviewUser = activeUsersList.find((u) => u.id === loginSelectedUserId) || activeUsersList[0];
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#63A6B0] via-[#4D929D] to-[#006073] flex flex-col items-center justify-center p-4 font-sans relative overflow-hidden">
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full border-[14px] border-[#006073]/25 pointer-events-none" />
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full border-[12px] border-[#F7C600]/25 pointer-events-none" />
+      <div className="min-h-screen bg-gradient-to-br from-[#176B7A] via-[#008DB9] to-[#0f4c5c] flex flex-col items-center justify-center p-4 font-sans relative overflow-hidden">
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full border-[14px] border-[#E86C1F]/25 pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full border-[12px] border-[#F7C600]/20 pointer-events-none" />
 
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/30 relative z-10">
-          {/* Cabecera inspirada directamente en la tarjeta corporativa Clopy Rocamar */}
-          <div className="bg-[#006073] pt-7 pb-6 px-6 text-center border-b-4 border-[#63A6B0] relative">
-            <div className="inline-block px-3 py-1 rounded-full bg-[#63A6B0]/30 border border-[#8EC7D0]/50 text-white text-[11px] font-extrabold tracking-wide mb-3">
-              Clopy Rocamar • Recepción
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20 relative z-10">
+          <div className="bg-white pt-7 pb-5 px-6 text-center border-b-4 border-[#008DB9] relative">
+            <div className="inline-block px-3 py-1 rounded-full bg-[#F7C600]/25 border border-[#F7C600] text-[#176B7A] text-[11px] font-extrabold tracking-wide mb-3">
+              ¡Hola! • Recepción / Reception
             </div>
             <div className="flex justify-center">
-              <ClopyLogo variant="light" size="lg" />
+              <ClopyLogo variant="dark" size="lg" />
             </div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#BCE3E8] mt-1.5">
-              CLOPY ROCAMAR • CONTROL OPERATIVO
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#176B7A]/70 mt-1">
+              CLOPY HOTELS • GESTIÓN OPERATIVA
             </p>
             <div className="mt-3">
               {isCloudConfigured ? (
-                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-300/30 font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                   <Cloud className="w-3 h-3" /> {isSyncing ? 'Cargando equipo...' : 'Base de Datos Conectada'}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-[#F7C600]/20 text-[#F7C600] border border-[#F7C600]/40 font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
                   <CloudOff className="w-3 h-3" /> Modo Local Activo
                 </span>
               )}
             </div>
           </div>
 
-          <form onSubmit={handlePinLogin} className="p-6 sm:p-8 space-y-5 bg-[#f7fbfc]">
+          <form onSubmit={handlePinLogin} className="p-6 sm:p-8 space-y-5 bg-slate-50/40">
             <div className="text-center">
-              <h2 className="text-base font-extrabold text-[#006073]">Control de Acceso por PIN</h2>
+              <h2 className="text-base font-extrabold text-[#176B7A]">Control de Acceso por PIN</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Selecciona tu usuario de Clopy Rocamar e introduce tu PIN
+                Selecciona tu usuario e introduce tu código PIN personal
               </p>
             </div>
 
@@ -1808,7 +1818,7 @@ export default function App() {
             )}
 
             <div>
-              <label className="block text-xs font-bold text-[#006073] mb-1.5">
+              <label className="block text-xs font-bold text-[#176B7A] mb-1.5">
                 Usuario de Recepción / Dirección
               </label>
               <select
@@ -1818,7 +1828,7 @@ export default function App() {
                   setLoginPinInput('');
                   setLoginError('');
                 }}
-                className="w-full px-3.5 py-3 rounded-xl border-2 border-[#63A6B0]/40 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-[#006073]"
+                className="w-full px-3.5 py-3 rounded-xl border-2 border-slate-200 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-[#008DB9]"
               >
                 {activeUsersList.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -1829,18 +1839,18 @@ export default function App() {
             </div>
 
             {selectedPreviewUser && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#63A6B0]/15 border border-[#63A6B0]/35">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#008DB9]/10 border border-[#008DB9]/25">
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0 ${
                     selectedPreviewUser.role === 'ADMIN'
                       ? 'bg-[#E86C1F] text-white'
-                      : 'bg-[#006073] text-white'
+                      : 'bg-[#176B7A] text-white'
                   }`}
                 >
                   {selectedPreviewUser.avatar}
                 </div>
                 <div className="text-xs">
-                  <div className="font-bold text-[#006073]">{selectedPreviewUser.name}</div>
+                  <div className="font-bold text-[#176B7A]">{selectedPreviewUser.name}</div>
                   <div className="text-slate-600">
                     Perfil: <strong>{selectedPreviewUser.role === 'ADMIN' ? 'Dirección / Administración' : 'Recepción Clopy Rocamar'}</strong>
                   </div>
@@ -1849,11 +1859,11 @@ export default function App() {
             )}
 
             <div>
-              <label className="block text-xs font-bold text-[#006073] mb-1.5">
+              <label className="block text-xs font-bold text-[#176B7A] mb-1.5">
                 Código PIN Personal
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#006073] absolute left-3.5 top-3.5" />
+                <KeyRound className="w-4 h-4 text-[#008DB9] absolute left-3.5 top-3.5" />
                 <input
                   type="password"
                   inputMode="numeric"
@@ -1862,17 +1872,17 @@ export default function App() {
                   value={loginPinInput}
                   onChange={(e) => setLoginPinInput(e.target.value)}
                   placeholder="Introduce tu PIN..."
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-[#63A6B0]/40 bg-white text-base font-bold tracking-widest focus:outline-none focus:border-[#006073]"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-base font-bold tracking-widest focus:outline-none focus:border-[#008DB9]"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 px-6 rounded-xl bg-[#006073] hover:bg-[#004d5c] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+              className="w-full py-3.5 px-6 rounded-xl bg-[#E86C1F] hover:bg-[#d55d14] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
             >
               <Lock className="w-4 h-4 text-[#F7C600]" />
-              Entrar a Clopy Rocamar
+              Entrar a Recepción
             </button>
           </form>
         </div>
@@ -1881,21 +1891,21 @@ export default function App() {
   }
 
   // ============================================================================
-  // 10. INTERFAZ OPERATIVA (IDENTIDAD CORPORATIVA CLOPY ROCAMAR)
+  // 10. INTERFAZ OPERATIVA (IDENTIDAD CORPORATIVA CLOPY ROCAMAR / CLOPY HOTELS)
   // ============================================================================
 
   const kpiPendingReviewCount = taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length;
   const kpiActivePendingCount = taskInstances.filter((t) => t.status !== 'COMPLETED').length;
 
   return (
-    <div className="min-h-screen bg-[#f2f8f9] text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f4f9fb] text-slate-900 flex flex-col font-sans">
       {toast && (
         <div
           className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border transition-all ${
             toast.type === 'error'
               ? 'bg-rose-900 text-white border-rose-700'
               : toast.type === 'info'
-              ? 'bg-[#006073] text-white border-[#63A6B0]'
+              ? 'bg-[#176B7A] text-white border-[#008DB9]'
               : 'bg-emerald-900 text-white border-emerald-700'
           }`}
         >
@@ -1908,8 +1918,8 @@ export default function App() {
         </div>
       )}
 
-      {/* BARRA SUPERIOR OPERATIVA CON COLORES CORPORATIVOS CLOPY ROCAMAR */}
-      <header className="bg-gradient-to-r from-[#006073] to-[#4E939E] text-white border-b-4 border-[#63A6B0] sticky top-0 z-30 shadow-sm">
+      {/* BARRA SUPERIOR OPERATIVA CON COLORES CORPORATIVOS CLOPY HOTELS */}
+      <header className="bg-gradient-to-r from-[#176B7A] to-[#008DB9] text-white border-b-4 border-[#F7C600] sticky top-0 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <ClopyLogo variant="light" size="md" />
@@ -1917,7 +1927,7 @@ export default function App() {
             <div className="hidden md:block">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25">
-                  Clopy Rocamar • Recepción
+                  Recepción • FrontDesk
                 </span>
                 {isCloudConfigured ? (
                   <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 font-semibold">
@@ -1929,16 +1939,16 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#D4EEF2] mt-0.5">
+              <p className="text-[11px] text-sky-100 mt-0.5">
                 Fecha Operativa: <strong className="text-white">{operationalDate}</strong> • Continuidad entre turnos activa
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden lg:flex items-center gap-2 bg-[#004957]/70 px-3 py-1.5 rounded-lg border border-white/20">
+            <div className="hidden lg:flex items-center gap-2 bg-[#125561]/70 px-3 py-1.5 rounded-lg border border-white/20">
               <Calendar className="w-4 h-4 text-[#F7C600]" />
-              <span className="text-xs text-[#D4EEF2]">Fecha:</span>
+              <span className="text-xs text-sky-100">Fecha:</span>
               <input
                 type="date"
                 value={operationalDate}
@@ -1947,20 +1957,20 @@ export default function App() {
               />
             </div>
 
-            <div className="flex items-center gap-2.5 bg-[#004957]/80 px-3 py-1.5 rounded-xl border border-white/25">
+            <div className="flex items-center gap-2.5 bg-[#125561]/80 px-3 py-1.5 rounded-xl border border-white/25">
               <div
                 className={`w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-xs ${
                   currentUser.role === 'ADMIN'
                     ? 'bg-[#E86C1F] text-white'
-                    : 'bg-[#F7C600] text-[#006073]'
+                    : 'bg-[#F7C600] text-[#176B7A]'
                 }`}
               >
                 {currentUser.avatar}
               </div>
               <div className="hidden sm:block text-left">
                 <div className="text-xs font-bold text-white leading-tight">{currentUser.name}</div>
-                <div className="text-[10px] text-[#BCE3E8] leading-tight">
-                  {currentUser.role === 'ADMIN' ? 'Administración Clopy Rocamar' : currentUser.department}
+                <div className="text-[10px] text-sky-200 leading-tight">
+                  {currentUser.role === 'ADMIN' ? 'Administración Clopy' : currentUser.department}
                 </div>
               </div>
               <button
@@ -1976,7 +1986,7 @@ export default function App() {
         </div>
 
         {/* NAVEGACIÓN PRINCIPAL SEGÚN ROL */}
-        <div className="bg-[#004957] border-t border-white/15">
+        <div className="bg-[#125561] border-t border-white/15">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-1.5">
             {currentUser.role === 'RECEPTIONIST' ? (
               <>
@@ -1984,8 +1994,8 @@ export default function App() {
                   onClick={() => setActiveTab('workbench')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'workbench'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <ClipboardList className="w-4 h-4" />
@@ -1995,8 +2005,8 @@ export default function App() {
                   onClick={() => setActiveTab('reports_evaluation')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'reports_evaluation'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <FileText className="w-4 h-4" />
@@ -2009,8 +2019,8 @@ export default function App() {
                   onClick={() => setActiveTab('admin_dashboard')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_dashboard'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <BarChart3 className="w-4 h-4" />
@@ -2020,8 +2030,8 @@ export default function App() {
                   onClick={() => setActiveTab('reports_evaluation')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'reports_evaluation'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Award className="w-4 h-4" />
@@ -2031,8 +2041,8 @@ export default function App() {
                   onClick={() => setActiveTab('admin_tasks')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_tasks'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <CheckSquare className="w-4 h-4" />
@@ -2042,8 +2052,8 @@ export default function App() {
                   onClick={() => setActiveTab('admin_shifts')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_shifts'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Clock className="w-4 h-4" />
@@ -2053,8 +2063,8 @@ export default function App() {
                   onClick={() => setActiveTab('admin_users')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_users'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Users className="w-4 h-4" />
@@ -2064,8 +2074,8 @@ export default function App() {
                   onClick={() => setActiveTab('admin_audit')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_audit'
-                      ? 'bg-[#63A6B0] text-white shadow-xs'
-                      : 'text-[#D4EEF2] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
+                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <History className="w-4 h-4" />
@@ -2085,16 +2095,16 @@ export default function App() {
         {currentUser.role === 'RECEPTIONIST' && activeTab === 'workbench' && (
           <div className="space-y-6">
             {!activeShiftSession ? (
-              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-[#63A6B0]/40 shadow-sm p-6 sm:p-8 space-y-6">
+              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-sky-200/80 shadow-sm p-6 sm:p-8 space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#63A6B0]/20 text-[#006073] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#008DB9]/15 text-[#176B7A] flex items-center justify-center shrink-0">
                     <Play className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#63A6B0]/20 text-[#006073] text-[11px] font-extrabold mb-1">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F7C600]/30 text-[#176B7A] text-[11px] font-extrabold mb-1">
                       ¡Hola, {currentUser.name}!
                     </span>
-                    <h2 className="text-xl font-extrabold text-[#006073]">
+                    <h2 className="text-xl font-extrabold text-[#176B7A]">
                       Iniciar Turno de Recepción — Clopy Rocamar
                     </h2>
                     <p className="text-sm text-slate-600 mt-1">
