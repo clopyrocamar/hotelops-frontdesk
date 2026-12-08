@@ -506,6 +506,9 @@ function calculateShiftDuration(startTime, endTime) {
     crossesMidnight,
     totalMinutes: totalMins,
     formatted: `${hours}h${mins > 0 ? ` ${mins}m` : ''}`
+  };
+}
+
 // Generador nativo de Acta/Reporte PDF de alta calidad con identidad Clopy Rocamar
 function exportShiftReportToPDF(report, hotelName) {
   const printWindow = window.open('', '_blank', 'width=900,height=750');
