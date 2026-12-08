@@ -4,7 +4,7 @@ import {
   CheckCircle2, Clock, ArrowRightLeft, ShieldCheck,
   Users, Calendar, ClipboardList, BarChart3, History, Play,
   CheckSquare, Plus, Download, Eye, Edit,
-  AlertCircle, FileText,
+  AlertCircle, FileText, Building2,
   X, Check, Cloud, CloudOff, Lock, LogOut, KeyRound, Printer, Award
 } from 'lucide-react';
 
@@ -20,98 +20,12 @@ const supabase = isCloudConfigured
   : null;
 
 // ============================================================================
-// COMPONENTE DE LOGOTIPO CORPORATIVO "CLOPY ROCAMAR / CLOPY HOTELS"
-// ============================================================================
-function ClopyLogo({ variant = 'light', size = 'md' }) {
-  const isLight = variant === 'light';
-  const mainColor = isLight ? '#FFFFFF' : '#176B7A';
-  const smileColor = isLight ? '#F7C600' : '#4A9BAE';
-  const subColor = isLight ? '#BAE6FD' : '#176B7A';
-  const scaleClass = size === 'lg' ? 'h-12' : 'h-9';
-
-  return (
-    <div className="inline-flex items-center gap-2.5 select-none">
-      <svg
-        viewBox="0 0 185 68"
-        className={`${scaleClass} w-auto`}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-label="Clopy Rocamar - Clopy Hotels"
-      >
-        {/* Letras c l */}
-        <text
-          x="4"
-          y="40"
-          fill={mainColor}
-          fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-          fontWeight="900"
-          fontSize="40"
-          letterSpacing="-1.5"
-        >
-          cl
-        </text>
-
-        {/* Letra 'o' con carita sonriente característica de Clopy */}
-        <g transform="translate(59, 27)">
-          <circle
-            cx="0"
-            cy="0"
-            r="14"
-            stroke={smileColor}
-            strokeWidth="4.2"
-            strokeLinecap="round"
-            strokeDasharray="78 10"
-          />
-          {/* Ojos inclinados */}
-          <line x1="-4.5" y1="-4.5" x2="-3" y2="-1" stroke={smileColor} strokeWidth="2.8" strokeLinecap="round" />
-          <line x1="2" y1="-5.5" x2="3.5" y2="-2" stroke={smileColor} strokeWidth="2.8" strokeLinecap="round" />
-          {/* Sonrisa */}
-          <path
-            d="M -6.5 3 Q 0 9.5 7 2.5"
-            stroke={smileColor}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </g>
-
-        {/* Letras p y */}
-        <text
-          x="78"
-          y="40"
-          fill={mainColor}
-          fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-          fontWeight="900"
-          fontSize="40"
-          letterSpacing="-1.5"
-        >
-          py
-        </text>
-
-        {/* Subtítulo ROCAMAR */}
-        <text
-          x="26"
-          y="59"
-          fill={subColor}
-          fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-          fontWeight="800"
-          fontSize="11.5"
-          letterSpacing="3.2"
-        >
-          ROCAMAR
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-// ============================================================================
 // 1. DATOS INICIALES (SINCRONIZADOS CON SUPABASE SI ESTÁ CONFIGURADO)
 // ============================================================================
 
 const INITIAL_TENANT = {
   id: '11111111-1111-1111-1111-111111111111',
-  name: 'Clopy Rocamar — Clopy Hotels',
+  name: 'Grand Hotel Mediterráneo ****',
   timezone: 'Europe/Madrid'
 };
 
@@ -120,18 +34,18 @@ const INITIAL_USERS = [
     id: 'u-admin-1',
     tenantId: INITIAL_TENANT.id,
     name: 'Dirección / Administración',
-    email: 'direccion@clopyhotels.com',
+    email: 'direccion@hotel.com',
     pin: '26553',
     role: 'ADMIN',
     active: true,
     avatar: 'AD',
-    department: 'Dirección Clopy Hotels'
+    department: 'Dirección General'
   },
   {
     id: 'u-rec-1',
     tenantId: INITIAL_TENANT.id,
     name: 'Carlos Mendoza',
-    email: 'cmendoza@clopyhotels.com',
+    email: 'cmendoza@hotel.com',
     pin: '1111',
     role: 'RECEPTIONIST',
     active: true,
@@ -142,7 +56,7 @@ const INITIAL_USERS = [
     id: 'u-rec-2',
     tenantId: INITIAL_TENANT.id,
     name: 'Lucía Fernández',
-    email: 'lfernandez@clopyhotels.com',
+    email: 'lfernandez@hotel.com',
     pin: '2222',
     role: 'RECEPTIONIST',
     active: true,
@@ -153,7 +67,7 @@ const INITIAL_USERS = [
     id: 'u-rec-3',
     tenantId: INITIAL_TENANT.id,
     name: 'Javier Soler',
-    email: 'jsoler@clopyhotels.com',
+    email: 'jsoler@hotel.com',
     pin: '3333',
     role: 'RECEPTIONIST',
     active: true,
@@ -509,7 +423,7 @@ function calculateShiftDuration(startTime, endTime) {
   };
 }
 
-// Generador nativo de Acta/Reporte PDF de alta calidad con identidad Clopy Rocamar
+// Generador nativo de Acta/Reporte PDF de alta calidad (sin dependencias externas)
 function exportShiftReportToPDF(report, hotelName) {
   const printWindow = window.open('', '_blank', 'width=900,height=750');
   if (!printWindow) {
@@ -529,31 +443,30 @@ function exportShiftReportToPDF(report, hotelName) {
     <html lang="es">
     <head>
       <meta charset="UTF-8" />
-      <title>Acta_Cierre_Clopy_Rocamar_${report.date}_${report.shiftName.replace(/\s+/g, '_')}</title>
+      <title>Acta_Cierre_${report.date}_${report.shiftName.replace(/\s+/g, '_')}</title>
       <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-        body { margin: 0; padding: 32px; color: #0f2933; background: #fff; font-size: 12px; line-height: 1.5; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #008DB9; padding-bottom: 16px; margin-bottom: 24px; }
-        .brand-title { font-size: 22px; font-weight: 900; color: #176B7A; margin: 0; letter-spacing: -0.5px; }
-        .brand-sub { font-size: 10px; font-weight: 800; color: #008DB9; letter-spacing: 3px; text-transform: uppercase; margin: 0; }
-        .doc-title { font-size: 13px; font-weight: 800; color: #E86C1F; text-transform: uppercase; letter-spacing: 0.5px; margin: 6px 0 0 0; }
+        body { margin: 0; padding: 32px; color: #0f172a; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; }
+        .hotel-name { font-size: 18px; font-weight: 800; color: #0f172a; margin: 0; }
+        .doc-title { font-size: 13px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin: 4px 0 0 0; }
         .meta-box { text-align: right; font-size: 11px; color: #475569; }
-        .grid-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 14px; margin-bottom: 20px; }
-        .grid-info div strong { color: #176B7A; }
+        .grid-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+        .grid-info div strong { color: #0f172a; }
         .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
-        .kpi-card { border: 1px solid #bae6fd; border-radius: 10px; padding: 10px; text-align: center; background: #fafdff; }
-        .kpi-val { font-size: 20px; font-weight: 800; color: #176B7A; }
+        .kpi-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+        .kpi-val { font-size: 20px; font-weight: 800; color: #0f172a; }
         .kpi-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
-        h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #176B7A; border-bottom: 2px solid #F7C600; padding-bottom: 5px; margin: 20px 0 10px 0; }
+        h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin: 20px 0 10px 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-        th { background: #176B7A; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #176B7A; color: #ffffff; }
+        th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #cbd5e1; color: #334155; }
         td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; vertical-align: top; }
         .badge-ok { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 10px; }
-        .badge-pend { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #ffedd5; color: #9a3412; font-weight: 700; font-size: 10px; }
-        .notes-box { background: #fffbeb; border-left: 4px solid #E86C1F; padding: 12px; border-radius: 4px; margin-bottom: 28px; }
+        .badge-pend { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 10px; }
+        .notes-box { background: #f8fafc; border-left: 4px solid #0f172a; padding: 12px; border-radius: 4px; margin-bottom: 28px; }
         .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; page-break-inside: avoid; }
-        .sig-line { border-top: 1px solid #176B7A; padding-top: 6px; font-size: 11px; color: #475569; text-align: center; }
-        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+        .sig-line { border-top: 1px solid #64748b; padding-top: 6px; font-size: 11px; color: #475569; text-align: center; }
+        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px; }
         @media print {
           body { padding: 16px; }
           .no-print { display: none; }
@@ -561,16 +474,15 @@ function exportShiftReportToPDF(report, hotelName) {
       </style>
     </head>
     <body>
-      <div class="no-print" style="background:#176B7A;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
-        <span><strong>Vista previa de documento PDF — Clopy Rocamar</strong></span>
-        <button onclick="window.print()" style="background:#F7C600;color:#0f2933;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
+      <div class="no-print" style="background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>Vista previa de documento PDF</strong> — Guarda como PDF o imprime para archivo</span>
+        <button onclick="window.print()" style="background:#f59e0b;color:#0f172a;border:none;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Guardar / Imprimir PDF</button>
       </div>
 
       <div class="header">
         <div>
-          <p class="brand-title">clopy <span style="font-weight:400;font-size:15px;">ROCAMAR</span></p>
-          <p class="brand-sub">CLOPY HOTELS • RECEPCIÓN</p>
-          <p class="doc-title">Acta Oficial de Cierre de Turno</p>
+          <p class="hotel-name">${hotelName}</p>
+          <p class="doc-title">Acta Oficial de Cierre de Turno — Recepción</p>
         </div>
         <div class="meta-box">
           <div><strong>ID Acta:</strong> ${report.id.slice(0, 8).toUpperCase()}</div>
@@ -580,10 +492,10 @@ function exportShiftReportToPDF(report, hotelName) {
       </div>
 
       <div class="grid-info">
-        <div><strong>Establecimiento:</strong> ${hotelName}</div>
         <div><strong>Turno Cubierto:</strong> ${report.shiftName}</div>
         <div><strong>Responsable del Turno:</strong> ${report.userName}</div>
-        <div><strong>Horario Registrado:</strong> ${report.startedAt} → ${report.closedAt}</div>
+        <div><strong>Hora Inicio:</strong> ${report.startedAt}</div>
+        <div><strong>Hora Cierre:</strong> ${report.closedAt}</div>
       </div>
 
       <div class="kpi-row">
@@ -596,7 +508,7 @@ function exportShiftReportToPDF(report, hotelName) {
           <div class="kpi-lbl">Completadas</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:#E86C1F;">${report.pendingTransferredCount}</div>
+          <div class="kpi-val" style="color:#b45309;">${report.pendingTransferredCount}</div>
           <div class="kpi-lbl">Transferidas Relevo</div>
         </div>
         <div class="kpi-card">
@@ -669,11 +581,11 @@ function exportShiftReportToPDF(report, hotelName) {
 
       <div class="signatures">
         <div class="sig-line">Firma Recepcionista Saliente<br/><strong>${report.userName}</strong></div>
-        <div class="sig-line">Supervisión / Dirección Clopy Hotels</div>
+        <div class="sig-line">Supervisión / Vº Bº Dirección</div>
       </div>
 
       <div class="footer">
-        Clopy Rocamar • Clopy Hotels — Registro operativo de recepción verificable e inmutable
+        Documento generado automáticamente por HotelOps FrontDesk • Registro operativo verificable e inmutable
       </div>
 
       <script>
@@ -703,35 +615,34 @@ function exportEvaluationSummaryToPDF(evaluationStats, filteredReports, hotelNam
     <html lang="es">
     <head>
       <meta charset="UTF-8" />
-      <title>Informe_Evaluacion_Clopy_Rocamar_${new Date().toISOString().split('T')[0]}</title>
+      <title>Informe_Evaluacion_Operativa_${new Date().toISOString().split('T')[0]}</title>
       <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-        body { margin: 0; padding: 32px; color: #0f2933; background: #fff; font-size: 12px; line-height: 1.5; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #008DB9; padding-bottom: 14px; margin-bottom: 22px; }
-        .brand-title { font-size: 22px; font-weight: 900; color: #176B7A; margin: 0; }
-        .doc-title { font-size: 13px; font-weight: 800; color: #E86C1F; text-transform: uppercase; margin: 4px 0 0 0; }
-        h2 { font-size: 13px; text-transform: uppercase; color: #176B7A; border-bottom: 2px solid #F7C600; padding-bottom: 5px; margin: 22px 0 10px 0; }
+        body { margin: 0; padding: 32px; color: #0f172a; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0f172a; padding-bottom: 14px; margin-bottom: 22px; }
+        .hotel-name { font-size: 18px; font-weight: 800; margin: 0; }
+        .doc-title { font-size: 13px; font-weight: 700; color: #b45309; text-transform: uppercase; margin: 4px 0 0 0; }
+        h2 { font-size: 13px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin: 22px 0 10px 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th { background: #176B7A; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #176B7A; color: #ffffff; }
+        th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #cbd5e1; color: #334155; }
         td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; }
         .score-high { color: #15803d; font-weight: 800; }
-        .score-mid { color: #E86C1F; font-weight: 800; }
+        .score-mid { color: #b45309; font-weight: 800; }
         @media print { .no-print { display: none; } body { padding: 16px; } }
       </style>
     </head>
     <body>
-      <div class="no-print" style="background:#176B7A;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
-        <span><strong>Informe Ejecutivo de Evaluación Operativa — Clopy Rocamar</strong></span>
-        <button onclick="window.print()" style="background:#F7C600;color:#0f2933;border:none;padding:7px 14px;border-radius:6px;font-weight:800;cursor:pointer;">Guardar / Imprimir PDF</button>
+      <div class="no-print" style="background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>Informe Ejecutivo de Evaluación Operativa</strong></span>
+        <button onclick="window.print()" style="background:#f59e0b;color:#0f172a;border:none;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Guardar / Imprimir PDF</button>
       </div>
 
       <div class="header">
         <div>
-          <p class="brand-title">clopy <span style="font-weight:400;font-size:15px;">ROCAMAR</span></p>
+          <p class="hotel-name">${hotelName}</p>
           <p class="doc-title">Informe de Reportes y Evaluación de Desempeño — Recepción</p>
         </div>
         <div style="text-align:right;font-size:11px;color:#475569;">
-          <div><strong>Hotel:</strong> ${hotelName}</div>
           <div><strong>Filtro aplicado:</strong> ${dateFilterLabel}</div>
           <div><strong>Fecha emisión:</strong> ${new Date().toLocaleString('es-ES')}</div>
         </div>
@@ -1864,141 +1775,12 @@ export default function App() {
   // ============================================================================
   // 10. INTERFAZ OPERATIVA (UNA VEZ VALIDADO EL PIN)
   // ============================================================================
-  // 9. PANTALLA DE ACCESO CON DESPLEGABLE DE USUARIOS + PIN (IDENTIDAD CLOPY)
-  // ============================================================================
-
-  if (!currentUser) {
-    const activeUsersList = users.filter((u) => u.active);
-    const selectedPreviewUser = activeUsersList.find((u) => u.id === loginSelectedUserId) || activeUsersList[0];
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-[#176B7A] via-[#008DB9] to-[#0f4c5c] flex flex-col items-center justify-center p-4 font-sans relative overflow-hidden">
-        {/* Decoración corporativa sutil estilo mostrador Clopy Rocamar */}
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full border-[14px] border-[#E86C1F]/25 pointer-events-none" />
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full border-[12px] border-[#F7C600]/20 pointer-events-none" />
-
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20 relative z-10">
-          {/* Cabecera con identidad Clopy Rocamar */}
-          <div className="bg-white pt-7 pb-5 px-6 text-center border-b-4 border-[#008DB9] relative">
-            <div className="inline-block px-3 py-1 rounded-full bg-[#F7C600]/25 border border-[#F7C600] text-[#176B7A] text-[11px] font-extrabold tracking-wide mb-3">
-              ¡Hola! • Recepción / Reception
-            </div>
-            <div className="flex justify-center">
-              <ClopyLogo variant="dark" size="lg" />
-            </div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#176B7A]/70 mt-1">
-              CLOPY HOTELS • GESTIÓN OPERATIVA
-            </p>
-            <div className="mt-3">
-              {isCloudConfigured ? (
-                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                  <Cloud className="w-3 h-3" /> {isSyncing ? 'Cargando equipo...' : 'Base de Datos Conectada'}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
-                  <CloudOff className="w-3 h-3" /> Modo Local Activo
-                </span>
-              )}
-            </div>
-          </div>
-
-          <form onSubmit={handlePinLogin} className="p-6 sm:p-8 space-y-5 bg-slate-50/40">
-            <div className="text-center">
-              <h2 className="text-base font-extrabold text-[#176B7A]">Control de Acceso por PIN</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Selecciona tu usuario e introduce tu código PIN personal
-              </p>
-            </div>
-
-            {loginError && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-xl flex items-center gap-2 font-medium">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold text-[#176B7A] mb-1.5">
-                Usuario de Recepción / Dirección
-              </label>
-              <select
-                value={loginSelectedUserId || ''}
-                onChange={(e) => {
-                  setLoginSelectedUserId(e.target.value);
-                  setLoginPinInput('');
-                  setLoginError('');
-                }}
-                className="w-full px-3.5 py-3 rounded-xl border-2 border-slate-200 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-[#008DB9]"
-              >
-                {activeUsersList.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} — ({u.role === 'ADMIN' ? 'Administración' : u.department})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedPreviewUser && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#008DB9]/10 border border-[#008DB9]/25">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0 ${
-                    selectedPreviewUser.role === 'ADMIN'
-                      ? 'bg-[#E86C1F] text-white'
-                      : 'bg-[#176B7A] text-white'
-                  }`}
-                >
-                  {selectedPreviewUser.avatar}
-                </div>
-                <div className="text-xs">
-                  <div className="font-bold text-[#176B7A]">{selectedPreviewUser.name}</div>
-                  <div className="text-slate-600">
-                    Perfil: <strong>{selectedPreviewUser.role === 'ADMIN' ? 'Dirección / Administración' : 'Recepción Clopy Rocamar'}</strong>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold text-[#176B7A] mb-1.5">
-                Código PIN Personal
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#008DB9] absolute left-3.5 top-3.5" />
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  required
-                  autoFocus
-                  value={loginPinInput}
-                  onChange={(e) => setLoginPinInput(e.target.value)}
-                  placeholder="Introduce tu PIN..."
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-base font-bold tracking-widest focus:outline-none focus:border-[#008DB9]"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3.5 px-6 rounded-xl bg-[#E86C1F] hover:bg-[#d55d14] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
-            >
-              <Lock className="w-4 h-4 text-[#F7C600]" />
-              Entrar a Recepción
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================================
-  // 10. INTERFAZ OPERATIVA (IDENTIDAD CORPORATIVA CLOPY ROCAMAR / CLOPY HOTELS)
-  // ============================================================================
 
   const kpiPendingReviewCount = taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length;
   const kpiActivePendingCount = taskInstances.filter((t) => t.status !== 'COMPLETED').length;
 
   return (
-    <div className="min-h-screen bg-[#f4f9fb] text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       {/* NOTIFICACIÓN FLOTANTE (TOAST) */}
       {toast && (
         <div
@@ -2006,78 +1788,82 @@ export default function App() {
             toast.type === 'error'
               ? 'bg-rose-900 text-white border-rose-700'
               : toast.type === 'info'
-              ? 'bg-[#176B7A] text-white border-[#008DB9]'
+              ? 'bg-slate-900 text-white border-slate-700'
               : 'bg-emerald-900 text-white border-emerald-700'
           }`}
         >
           {toast.type === 'error' ? (
             <AlertCircle className="w-5 h-5 text-rose-300 shrink-0" />
           ) : (
-            <CheckCircle2 className="w-5 h-5 text-[#F7C600] shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
           )}
           <span className="text-sm font-medium">{toast.message}</span>
         </div>
       )}
 
-      {/* BARRA SUPERIOR OPERATIVA CON COLORES CORPORATIVOS CLOPY HOTELS */}
-      <header className="bg-gradient-to-r from-[#176B7A] to-[#008DB9] text-white border-b-4 border-[#F7C600] sticky top-0 z-30 shadow-sm">
+      {/* BARRA SUPERIOR OPERATIVA */}
+      <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <ClopyLogo variant="light" size="md" />
-            <div className="hidden md:block h-8 w-px bg-white/25 mx-1" />
-            <div className="hidden md:block">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25">
-                  Recepción • FrontDesk
+                <span className="font-bold tracking-tight text-base sm:text-lg text-white">
+                  HotelOps <span className="text-amber-400 font-normal">FrontDesk</span>
+                </span>
+                <span className="hidden md:inline-block text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  {tenantName}
                 </span>
                 {isCloudConfigured ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 font-semibold">
-                    <Cloud className="w-3 h-3" /> {isSyncing ? 'Sincronizando...' : 'Cloud Activo'}
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <Cloud className="w-3 h-3" /> {isSyncing ? 'Sincronizando...' : 'Base de Datos Activa'}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[#F7C600]/25 text-[#F7C600] border border-[#F7C600]/40 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     <CloudOff className="w-3 h-3" /> Modo Local
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-sky-100 mt-0.5">
-                Fecha Operativa: <strong className="text-white">{operationalDate}</strong> • Continuidad entre turnos activa
+              <p className="text-xs text-slate-400 hidden sm:block">
+                Fecha Operativa: <strong className="text-slate-200">{operationalDate}</strong> • Continuidad entre turnos activa
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden lg:flex items-center gap-2 bg-[#125561]/70 px-3 py-1.5 rounded-lg border border-white/20">
-              <Calendar className="w-4 h-4 text-[#F7C600]" />
-              <span className="text-xs text-sky-100">Fecha:</span>
+            <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+              <Calendar className="w-4 h-4 text-amber-400" />
+              <span className="text-xs text-slate-300">Fecha:</span>
               <input
                 type="date"
                 value={operationalDate}
                 onChange={(e) => setOperationalDate(e.target.value)}
-                className="bg-transparent text-xs font-bold text-white focus:outline-none"
+                className="bg-transparent text-xs font-semibold text-white focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center gap-2.5 bg-[#125561]/80 px-3 py-1.5 rounded-xl border border-white/25">
+            <div className="flex items-center gap-2.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-xs ${
+                className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${
                   currentUser.role === 'ADMIN'
-                    ? 'bg-[#E86C1F] text-white'
-                    : 'bg-[#F7C600] text-[#176B7A]'
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-sky-500 text-slate-950'
                 }`}
               >
                 {currentUser.avatar}
               </div>
               <div className="hidden sm:block text-left">
                 <div className="text-xs font-bold text-white leading-tight">{currentUser.name}</div>
-                <div className="text-[10px] text-sky-200 leading-tight">
-                  {currentUser.role === 'ADMIN' ? 'Administración Clopy' : currentUser.department}
+                <div className="text-[10px] text-slate-400 leading-tight">
+                  {currentUser.role === 'ADMIN' ? 'Administración' : currentUser.department}
                 </div>
               </div>
               <button
                 onClick={handleLogoutToSelector}
                 title="Cambiar de usuario (requiere PIN)"
-                className="ml-1 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-[#E86C1F] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="ml-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Cambiar Usuario</span>
@@ -2087,16 +1873,16 @@ export default function App() {
         </div>
 
         {/* NAVEGACIÓN PRINCIPAL SEGÚN ROL */}
-        <div className="bg-[#125561] border-t border-white/15">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-1.5">
+        <div className="bg-slate-800/60 border-t border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto py-1.5">
             {currentUser.role === 'RECEPTIONIST' ? (
               <>
                 <button
                   onClick={() => setActiveTab('workbench')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'workbench'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <ClipboardList className="w-4 h-4" />
@@ -2104,10 +1890,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('reports_evaluation')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'reports_evaluation'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <FileText className="w-4 h-4" />
@@ -2118,10 +1904,10 @@ export default function App() {
               <>
                 <button
                   onClick={() => setActiveTab('admin_dashboard')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_dashboard'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <BarChart3 className="w-4 h-4" />
@@ -2129,10 +1915,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('reports_evaluation')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'reports_evaluation'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <Award className="w-4 h-4" />
@@ -2140,10 +1926,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_tasks')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_tasks'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <CheckSquare className="w-4 h-4" />
@@ -2151,10 +1937,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_shifts')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_shifts'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <Clock className="w-4 h-4" />
@@ -2162,10 +1948,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_users')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_users'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <Users className="w-4 h-4" />
@@ -2173,10 +1959,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_audit')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_audit'
-                      ? 'bg-[#F7C600] text-[#176B7A] shadow-xs'
-                      : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <History className="w-4 h-4" />
@@ -2196,17 +1982,14 @@ export default function App() {
         {currentUser.role === 'RECEPTIONIST' && activeTab === 'workbench' && (
           <div className="space-y-6">
             {!activeShiftSession ? (
-              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-sky-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#008DB9]/15 text-[#176B7A] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                     <Play className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F7C600]/30 text-[#176B7A] text-[11px] font-extrabold mb-1">
-                      ¡Hola, {currentUser.name}!
-                    </span>
-                    <h2 className="text-xl font-extrabold text-[#176B7A]">
-                      Iniciar Turno de Recepción — Clopy Rocamar
+                    <h2 className="text-xl font-bold text-slate-900">
+                      Hola, {currentUser.name} — Iniciar Turno de Recepción
                     </h2>
                     <p className="text-sm text-slate-600 mt-1">
                       Al iniciar tu jornada, el sistema cargará automáticamente las tareas programadas para tu turno y heredará las tareas pendientes del turno anterior sin duplicar registros.
@@ -2215,13 +1998,13 @@ export default function App() {
                 </div>
 
                 {kpiActivePendingCount > 0 && (
-                  <div className="bg-orange-50 border border-[#E86C1F]/40 rounded-xl p-4 flex items-start gap-3">
-                    <ArrowRightLeft className="w-5 h-5 text-[#E86C1F] shrink-0 mt-0.5" />
-                    <div className="text-xs text-orange-950">
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+                    <ArrowRightLeft className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="text-xs text-amber-900">
                       <p className="font-bold">
                         Hay {kpiActivePendingCount} tarea(s) pendiente(s) de turnos anteriores esperando relevo:
                       </p>
-                      <ul className="mt-1.5 space-y-1 list-disc list-inside text-orange-900">
+                      <ul className="mt-1.5 space-y-1 list-disc list-inside text-amber-800">
                         {taskInstances
                           .filter((t) => t.status !== 'COMPLETED')
                           .map((t) => (
@@ -2235,7 +2018,7 @@ export default function App() {
                 )}
 
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#176B7A]">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                     Selecciona el turno que vas a cubrir ({operationalDate})
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2247,20 +2030,20 @@ export default function App() {
                           key={s.id}
                           type="button"
                           onClick={() => setSelectedShiftToStart(s.id)}
-                          className={`p-4 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
-                              ? 'border-[#176B7A] bg-[#176B7A] text-white shadow-md'
-                              : 'border-slate-200 bg-slate-50 hover:border-[#008DB9] text-slate-900'
+                              ? 'border-slate-900 bg-slate-900 text-white shadow-md'
+                              : 'border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-900'
                           }`}
                         >
                           <div className="font-bold text-sm">{s.name}</div>
-                          <div className={`text-xs mt-1 ${isSelected ? 'text-[#F7C600] font-semibold' : 'text-slate-600'}`}>
+                          <div className={`text-xs mt-1 ${isSelected ? 'text-amber-300' : 'text-slate-600'}`}>
                             {s.startTime} - {s.endTime} ({dur.formatted})
                           </div>
                           {s.crossesMidnight && (
                             <span
                               className={`inline-block mt-2 text-[10px] px-2 py-0.5 rounded font-semibold ${
-                                isSelected ? 'bg-white/20 text-white' : 'bg-sky-100 text-[#176B7A]'
+                                isSelected ? 'bg-indigo-500/30 text-indigo-200' : 'bg-indigo-100 text-indigo-700'
                               }`}
                             >
                               Cruza medianoche
@@ -2274,27 +2057,27 @@ export default function App() {
 
                 <button
                   onClick={handleStartShift}
-                  className="w-full py-3.5 px-6 rounded-xl bg-[#E86C1F] hover:bg-[#d55d14] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+                  className="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                 >
-                  <Play className="w-4 h-4 fill-current text-[#F7C600]" />
+                  <Play className="w-4 h-4 fill-current" />
                   Iniciar Turno y Cargar Hoja de Trabajo
                 </button>
               </div>
             ) : (
               /* PANEL CON TURNO ACTIVO */
               <div className="space-y-6">
-                <div className="bg-white rounded-2xl border border-sky-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#008DB9]/15 text-[#176B7A] flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                       <Clock className="w-6 h-6" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#F7C600]/30 text-[#176B7A]">
-                          <span className="w-2 h-2 rounded-full bg-[#E86C1F] animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                           Turno Activo
                         </span>
-                        <h2 className="text-lg font-extrabold text-[#176B7A]">
+                        <h2 className="text-lg font-bold text-slate-900">
                           {activeShiftSession.shiftName}
                         </h2>
                         <span className="text-xs text-slate-500">
@@ -2310,7 +2093,7 @@ export default function App() {
                   <div className="flex items-center gap-3">
                     <div className="text-right hidden sm:block">
                       <div className="text-xs text-slate-500">Progreso del turno</div>
-                      <div className="text-sm font-extrabold text-[#176B7A]">
+                      <div className="text-sm font-bold text-slate-900">
                         {myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length} / {myShiftTasks.length} completadas
                       </div>
                     </div>
@@ -2321,9 +2104,9 @@ export default function App() {
                         setAutoExportPdfOnClose(true);
                         setIsClosingShiftModal(true);
                       }}
-                      className="px-5 py-2.5 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
                     >
-                      <CheckSquare className="w-4 h-4 text-[#F7C600]" />
+                      <CheckSquare className="w-4 h-4 text-amber-400" />
                       Cerrar Turno y Exportar PDF
                     </button>
                   </div>
@@ -2348,20 +2131,20 @@ export default function App() {
                               isDone
                                 ? 'border-slate-200 bg-slate-50/70 opacity-80'
                                 : isInherited
-                                ? 'border-[#E86C1F] shadow-sm ring-1 ring-[#E86C1F]/30'
-                                : 'border-sky-200/80 shadow-sm'
+                                ? 'border-amber-300 shadow-sm ring-1 ring-amber-200/60'
+                                : 'border-slate-200 shadow-sm'
                             }`}
                           >
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                               <div className="space-y-2 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   {isInherited ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-orange-100 text-[#E86C1F] border border-[#E86C1F]/40">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
                                       <ArrowRightLeft className="w-3 h-3" />
                                       Heredada ({task.originShiftName} • {task.transferCount} traspaso{task.transferCount > 1 ? 's' : ''})
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#008DB9]/15 text-[#176B7A]">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
                                       Turno Actual
                                     </span>
                                   )}
@@ -2372,7 +2155,7 @@ export default function App() {
                                         ? 'bg-rose-100 text-rose-800'
                                         : task.priority === 'HIGH'
                                         ? 'bg-orange-100 text-orange-800'
-                                        : 'bg-sky-100 text-[#176B7A]'
+                                        : 'bg-sky-100 text-sky-800'
                                     }`}
                                   >
                                     {task.priority === 'URGENT'
@@ -2388,7 +2171,7 @@ export default function App() {
 
                                   {task.deadlineTime && (
                                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                                      <Clock className="w-3.5 h-3.5 text-[#008DB9]" />
+                                      <Clock className="w-3.5 h-3.5 text-slate-400" />
                                       Límite: {task.deadlineTime}
                                     </span>
                                   )}
@@ -2404,7 +2187,7 @@ export default function App() {
                                 <p className="text-xs text-slate-600">{task.description}</p>
 
                                 {isInherited && (
-                                  <div className="bg-orange-50/80 border border-orange-200/80 rounded-lg p-2.5 text-xs text-orange-950 space-y-1">
+                                  <div className="bg-amber-50/80 border border-amber-200/80 rounded-lg p-2.5 text-xs text-amber-950 space-y-1">
                                     <div>
                                       <strong>Origen:</strong> {task.originalDate} ({task.originShiftName} — {task.originUserName})
                                     </div>
@@ -2482,11 +2265,12 @@ export default function App() {
         {/* ==================================================================== */}
         {activeTab === 'reports_evaluation' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-sky-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Cabecera y botones de exportación global */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-extrabold text-[#176B7A] flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#E86C1F]" />
-                  Reportes Operativos y Evaluación — Clopy Rocamar
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-500" />
+                  Reportes Operativos y Evaluación de Desempeño
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Consulta el rendimiento por empleado y descarga cualquier acta de cierre de turno en formato PDF oficial
@@ -2502,18 +2286,18 @@ export default function App() {
                           filteredReports,
                           tenantName,
                           reportFilterUser === 'ALL'
-                            ? 'Todo el equipo Clopy Rocamar'
+                            ? 'Todo el equipo'
                             : users.find((u) => u.id === reportFilterUser)?.name || 'Filtrado'
                         )
                       }
-                      className="px-4 py-2.5 rounded-xl bg-[#E86C1F] hover:bg-[#d55d14] text-white text-xs font-extrabold flex items-center gap-2 shadow-xs cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer"
                     >
-                      <Printer className="w-4 h-4 text-[#F7C600]" />
+                      <Printer className="w-4 h-4" />
                       Exportar Evaluación PDF
                     </button>
                     <button
                       onClick={handleExportCSV}
-                      className="px-4 py-2.5 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       Excel (.csv)
@@ -2523,10 +2307,11 @@ export default function App() {
               </div>
             </div>
 
+            {/* Cuadro de Evaluación por Empleado (Visible para Dirección) */}
             {currentUser.role === 'ADMIN' && (
-              <div className="bg-white rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-5 border-b border-slate-200">
-                  <h3 className="text-sm font-extrabold text-[#176B7A]">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Evaluación Individual del Equipo de Recepción
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -2537,11 +2322,11 @@ export default function App() {
                   {employeeEvaluationStats.map((emp) => (
                     <div
                       key={emp.id}
-                      className="border border-sky-200/80 rounded-2xl p-4 bg-[#f4f9fb] space-y-3"
+                      className="border border-slate-200 rounded-2xl p-4 bg-slate-50/60 space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-full bg-[#176B7A] text-white flex items-center justify-center font-bold text-xs">
+                          <div className="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
                             {emp.avatar}
                           </div>
                           <div>
@@ -2554,7 +2339,7 @@ export default function App() {
                             emp.avgCompliance >= 80
                               ? 'bg-emerald-100 text-emerald-800'
                               : emp.avgCompliance >= 60
-                              ? 'bg-[#F7C600]/40 text-[#176B7A]'
+                              ? 'bg-amber-100 text-amber-800'
                               : 'bg-slate-200 text-slate-700'
                           }`}
                         >
@@ -2565,7 +2350,7 @@ export default function App() {
                       <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            emp.avgCompliance >= 80 ? 'bg-[#008DB9]' : 'bg-[#E86C1F]'
+                            emp.avgCompliance >= 80 ? 'bg-emerald-600' : 'bg-amber-500'
                           }`}
                           style={{ width: `${emp.avgCompliance}%` }}
                         />
@@ -2573,7 +2358,7 @@ export default function App() {
 
                       <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
                         <div className="bg-white p-2 rounded-xl border border-slate-200">
-                          <div className="font-bold text-[#176B7A]">{emp.shiftsCount}</div>
+                          <div className="font-bold text-slate-900">{emp.shiftsCount}</div>
                           <div className="text-[10px] text-slate-500">Turnos</div>
                         </div>
                         <div className="bg-white p-2 rounded-xl border border-slate-200">
@@ -2581,7 +2366,7 @@ export default function App() {
                           <div className="text-[10px] text-slate-500">Hechas</div>
                         </div>
                         <div className="bg-white p-2 rounded-xl border border-slate-200">
-                          <div className="font-bold text-[#E86C1F]">{emp.transferredTasks}</div>
+                          <div className="font-bold text-amber-700">{emp.transferredTasks}</div>
                           <div className="text-[10px] text-slate-500">Traspasos</div>
                         </div>
                       </div>
@@ -2591,10 +2376,11 @@ export default function App() {
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-sky-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            {/* Filtros de búsqueda de Reportes */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               {currentUser.role === 'ADMIN' && (
                 <div>
-                  <label className="block font-bold text-[#176B7A] mb-1">Filtrar por Empleado</label>
+                  <label className="block font-bold text-slate-600 mb-1">Filtrar por Empleado</label>
                   <select
                     value={reportFilterUser}
                     onChange={(e) => setReportFilterUser(e.target.value)}
@@ -2613,7 +2399,7 @@ export default function App() {
               )}
 
               <div>
-                <label className="block font-bold text-[#176B7A] mb-1">Filtrar por Turno</label>
+                <label className="block font-bold text-slate-600 mb-1">Filtrar por Turno</label>
                 <select
                   value={reportFilterShift}
                   onChange={(e) => setReportFilterShift(e.target.value)}
@@ -2629,7 +2415,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#176B7A] mb-1">Desde fecha</label>
+                <label className="block font-bold text-slate-600 mb-1">Desde fecha</label>
                 <input
                   type="date"
                   value={reportFilterDateFrom}
@@ -2639,7 +2425,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block font-bold text-[#176B7A] mb-1">Hasta fecha</label>
+                <label className="block font-bold text-slate-600 mb-1">Hasta fecha</label>
                 <input
                   type="date"
                   value={reportFilterDateTo}
@@ -2649,10 +2435,11 @@ export default function App() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
+            {/* Listado de Actas de Cierre con botón Exportar PDF individual */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-extrabold text-[#176B7A]">
+                  <h3 className="text-base font-bold text-slate-900">
                     Actas de Cierre de Turno ({filteredReports.length})
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -2670,18 +2457,18 @@ export default function App() {
                   {filteredReports.map((rep) => (
                     <div
                       key={rep.id}
-                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-sky-50/40 transition-colors"
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-sm text-[#176B7A]">
+                          <span className="font-bold text-sm text-slate-900">
                             {rep.date} — {rep.shiftName}
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                               rep.complianceRate >= 80
                                 ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-[#F7C600]/40 text-[#176B7A]'
+                                : 'bg-amber-100 text-amber-900'
                             }`}
                           >
                             {rep.complianceRate}% Cumplimiento
@@ -2691,7 +2478,7 @@ export default function App() {
                           Responsable: <strong>{rep.userName}</strong> • Cerrado: {rep.closedAt}
                         </div>
                         <div className="text-xs text-slate-500">
-                          Tareas completadas: <strong className="text-emerald-700">{rep.completedCount}</strong> de {rep.totalTasks} • Transferidas al relevo: <strong className="text-[#E86C1F]">{rep.pendingTransferredCount}</strong>
+                          Tareas completadas: <strong className="text-emerald-700">{rep.completedCount}</strong> de {rep.totalTasks} • Transferidas al relevo: <strong className="text-amber-700">{rep.pendingTransferredCount}</strong>
                         </div>
                       </div>
 
@@ -2705,9 +2492,9 @@ export default function App() {
                         </button>
                         <button
                           onClick={() => exportShiftReportToPDF(rep, tenantName)}
-                          className="px-3.5 py-2 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                         >
-                          <Printer className="w-4 h-4 text-[#F7C600]" />
+                          <Printer className="w-4 h-4 text-amber-400" />
                           Exportar PDF
                         </button>
                       </div>
@@ -2725,26 +2512,26 @@ export default function App() {
         {currentUser.role === 'ADMIN' && activeTab === 'admin_dashboard' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Tareas Activas / Heredadas</div>
-                <div className="text-2xl font-extrabold text-[#176B7A] mt-1">{kpiActivePendingCount}</div>
-                <div className="text-xs text-[#E86C1F] mt-1 font-semibold">En continuidad operativa</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{kpiActivePendingCount}</div>
+                <div className="text-xs text-amber-600 mt-1 font-medium">En continuidad operativa</div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Pendientes Validación Dirección</div>
-                <div className="text-2xl font-extrabold text-purple-700 mt-1">{kpiPendingReviewCount}</div>
+                <div className="text-2xl font-bold text-purple-700 mt-1">{kpiPendingReviewCount}</div>
                 <div className="text-xs text-slate-500 mt-1">Requieren revisión</div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Tareas Maestras Activas</div>
-                <div className="text-2xl font-extrabold text-[#176B7A] mt-1">
+                <div className="text-2xl font-bold text-slate-900 mt-1">
                   {templates.filter((t) => t.active).length}
                 </div>
                 <div className="text-xs text-emerald-600 mt-1">Generación automática</div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Actas de Cierre Emitidas</div>
-                <div className="text-2xl font-extrabold text-[#176B7A] mt-1">{shiftReports.length}</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{shiftReports.length}</div>
                 <div className="text-xs text-slate-500 mt-1">Listas para exportar en PDF</div>
               </div>
             </div>
@@ -2781,13 +2568,13 @@ export default function App() {
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-200">
-                <h3 className="text-base font-extrabold text-[#176B7A]">
+                <h3 className="text-base font-bold text-slate-900">
                   Supervisión de Continuidad Operativa en Tiempo Real
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Trazabilidad completa de tareas en curso y traspasadas entre turnos en Clopy Rocamar
+                  Trazabilidad completa de tareas en curso y traspasadas entre turnos
                 </p>
               </div>
               <div className="divide-y divide-slate-200">
@@ -2797,7 +2584,7 @@ export default function App() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-sm text-slate-900">{t.title}</span>
                         {t.transferCount > 0 && (
-                          <span className="px-2 py-0.5 rounded bg-orange-100 text-[#E86C1F] text-[11px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">
                             {t.transferCount} traspaso(s)
                           </span>
                         )}
@@ -2825,7 +2612,7 @@ export default function App() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-[#176B7A]">Catálogo de Tareas Periódicas</h2>
+                <h2 className="text-lg font-bold text-slate-900">Catálogo de Tareas Periódicas</h2>
                 <p className="text-xs text-slate-500">Se generan automáticamente al iniciar cada turno según su calendario</p>
               </div>
               <button
@@ -2843,20 +2630,20 @@ export default function App() {
                     active: true
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-[#F7C600]" />
+                <Plus className="w-4 h-4" />
                 Nueva Tarea Maestra
               </button>
             </div>
 
-            <div className="bg-white rounded-2xl border border-sky-200 divide-y divide-slate-200">
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
               {templates.map((tpl) => (
                 <div key={tpl.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-sm text-slate-900">{tpl.title}</span>
-                      <span className="px-2 py-0.5 rounded bg-sky-50 text-[#176B7A] text-[11px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">
                         {tpl.frequency}
                       </span>
                       {!tpl.active && (
@@ -2887,7 +2674,7 @@ export default function App() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-[#176B7A]">Configuración de Turnos</h2>
+                <h2 className="text-lg font-bold text-slate-900">Configuración de Turnos</h2>
                 <p className="text-xs text-slate-500">Soporte nativo para turnos nocturnos que atraviesan la medianoche</p>
               </div>
               <button
@@ -2899,9 +2686,9 @@ export default function App() {
                     assignedUserIds: []
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-[#F7C600]" />
+                <Plus className="w-4 h-4" />
                 Nuevo Turno
               </button>
             </div>
@@ -2910,9 +2697,9 @@ export default function App() {
               {shifts.map((s) => {
                 const dur = calculateShiftDuration(s.startTime, s.endTime);
                 return (
-                  <div key={s.id} className="bg-white rounded-2xl border border-sky-200 p-5 space-y-3">
+                  <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-base text-[#176B7A]">{s.name}</h3>
+                      <h3 className="font-bold text-base text-slate-900">{s.name}</h3>
                       <button
                         onClick={() => setEditingShift(s)}
                         className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
@@ -2924,7 +2711,7 @@ export default function App() {
                       {s.startTime} — {s.endTime} ({dur.formatted})
                     </div>
                     {s.crossesMidnight && (
-                      <span className="inline-block px-2.5 py-0.5 rounded bg-sky-100 text-[#176B7A] text-xs font-bold">
+                      <span className="inline-block px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold">
                         Cruza medianoche
                       </span>
                     )}
@@ -2940,7 +2727,7 @@ export default function App() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-[#176B7A]">Usuarios y Códigos PIN de Acceso</h2>
+                <h2 className="text-lg font-bold text-slate-900">Usuarios y Códigos PIN de Acceso</h2>
                 <p className="text-xs text-slate-500">Define los usuarios del desplegable inicial y asigna un PIN personal a cada uno</p>
               </div>
               <button
@@ -2950,24 +2737,24 @@ export default function App() {
                     email: '',
                     pin: '',
                     role: 'RECEPTIONIST',
-                    department: 'Recepción Clopy Rocamar',
+                    department: 'Recepción',
                     active: true
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-[#176B7A] hover:bg-[#125561] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-[#F7C600]" />
+                <Plus className="w-4 h-4" />
                 Nuevo Usuario con PIN
               </button>
             </div>
 
-            <div className="bg-white rounded-2xl border border-sky-200 divide-y divide-slate-200">
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
               {users.map((u) => (
                 <div key={u.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ${
-                        u.role === 'ADMIN' ? 'bg-[#E86C1F] text-white' : 'bg-[#176B7A] text-white'
+                        u.role === 'ADMIN' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'
                       }`}
                     >
                       {u.avatar}
@@ -2977,7 +2764,7 @@ export default function App() {
                         {u.name}
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            u.role === 'ADMIN' ? 'bg-orange-100 text-[#E86C1F]' : 'bg-sky-100 text-[#176B7A]'
+                            u.role === 'ADMIN' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'
                           }`}
                         >
                           {u.role === 'ADMIN' ? 'Administración' : 'Recepción'}
@@ -3009,16 +2796,16 @@ export default function App() {
 
         {/* AUDITORÍA DEL SISTEMA */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_audit' && (
-          <div className="bg-white rounded-2xl border border-sky-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="p-5 border-b border-slate-200">
-              <h3 className="text-base font-extrabold text-[#176B7A]">Bitácora de Auditoría — Clopy Rocamar</h3>
+              <h3 className="text-base font-bold text-slate-900">Bitácora de Auditoría del Sistema</h3>
               <p className="text-xs text-slate-500">Registro cronológico de inicios, cierres, traspasos y cambios administrativos</p>
             </div>
             <div className="divide-y divide-slate-200 max-h-[600px] overflow-y-auto">
               {auditLogs.map((log) => (
                 <div key={log.id} className="p-3.5 px-5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-[#176B7A]">{log.userName}</span>{' '}
+                    <span className="font-bold text-slate-900">{log.userName}</span>{' '}
                     <span className="text-slate-500">[{log.action}]</span> —{' '}
                     <span className="font-semibold text-slate-800">{log.entity}:</span>{' '}
                     <span className="text-slate-600">{log.details}</span>
@@ -3050,18 +2837,19 @@ export default function App() {
       {isClosingShiftModal && activeShiftSession && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold">Cierre Obligatorio — {activeShiftSession.shiftName}</h3>
-                <p className="text-xs text-sky-100">Se generará el acta de cierre de Clopy Rocamar y se transferirán los pendientes</p>
+                <p className="text-xs text-slate-400">Se generará el acta de cierre con las tareas realizadas y se transferirán los pendientes</p>
               </div>
-              <button onClick={() => setIsClosingShiftModal(false)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button onClick={() => setIsClosingShiftModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
-              <div className="grid grid-cols-3 gap-3 bg-[#f4f9fb] p-3.5 rounded-xl border border-sky-200 text-center text-xs">
+              {/* Resumen previo de lo que hizo en el turno */}
+              <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center text-xs">
                 <div>
                   <div className="text-lg font-extrabold text-emerald-700">
                     {myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length}
@@ -3069,13 +2857,13 @@ export default function App() {
                   <div className="text-slate-500 font-semibold">Tareas Completadas</div>
                 </div>
                 <div>
-                  <div className="text-lg font-extrabold text-[#E86C1F]">
+                  <div className="text-lg font-extrabold text-amber-700">
                     {myShiftTasks.filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW').length}
                   </div>
                   <div className="text-slate-500 font-semibold">Pendientes a Transferir</div>
                 </div>
                 <div>
-                  <div className="text-lg font-extrabold text-[#176B7A]">
+                  <div className="text-lg font-extrabold text-slate-900">
                     {myShiftTasks.length > 0
                       ? Math.round(
                           (myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length /
@@ -3095,7 +2883,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-xs font-bold text-orange-900 bg-orange-50 border border-orange-200 p-3 rounded-xl">
+                  <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl">
                     Debes justificar el motivo por el que cada una de las siguientes tareas queda pendiente antes de cerrar turno:
                   </p>
                   {myShiftTasks
@@ -3138,7 +2926,7 @@ export default function App() {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#176B7A] mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Observaciones generales del turno para el relevo
                 </label>
                 <textarea
@@ -3150,14 +2938,14 @@ export default function App() {
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-sky-50 border border-sky-200 cursor-pointer text-xs">
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer text-xs">
                 <input
                   type="checkbox"
                   checked={autoExportPdfOnClose}
                   onChange={(e) => setAutoExportPdfOnClose(e.target.checked)}
                 />
-                <Printer className="w-4 h-4 text-[#176B7A]" />
-                <span className="font-bold text-[#176B7A]">
+                <Printer className="w-4 h-4 text-slate-700" />
+                <span className="font-bold text-slate-800">
                   Exportar automáticamente el Acta de Cierre en PDF al confirmar
                 </span>
               </label>
@@ -3172,9 +2960,9 @@ export default function App() {
               </button>
               <button
                 onClick={handleConfirmCloseShift}
-                className="px-5 py-2.5 rounded-xl bg-[#E86C1F] hover:bg-[#d55d14] text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-[#F7C600]" />
+                <Printer className="w-4 h-4 text-amber-400" />
                 Confirmar Cierre y Generar PDF
               </button>
             </div>
@@ -3186,19 +2974,19 @@ export default function App() {
       {viewingReportModal && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold">Acta Inmutable de Cierre — Clopy Rocamar</h3>
-                <p className="text-xs text-sky-100">
+                <h3 className="text-base font-bold">Acta Inmutable de Cierre de Turno</h3>
+                <p className="text-xs text-slate-400">
                   {viewingReportModal.date} • {viewingReportModal.shiftName}
                 </p>
               </div>
-              <button onClick={() => setViewingReportModal(null)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button onClick={() => setViewingReportModal(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3 bg-[#f4f9fb] p-3.5 rounded-xl border border-sky-200">
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div>
                   <span className="text-slate-500">Responsable:</span>{' '}
                   <strong>{viewingReportModal.userName}</strong>
@@ -3218,14 +3006,14 @@ export default function App() {
               </div>
 
               <div>
-                <div className="font-bold text-[#176B7A] mb-1">Observaciones Generales:</div>
+                <div className="font-bold text-slate-800 mb-1">Observaciones Generales:</div>
                 <p className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-slate-700">
                   {viewingReportModal.generalNotes}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <div className="font-bold text-[#176B7A]">Detalle de Tareas del Turno:</div>
+                <div className="font-bold text-slate-800">Detalle de Tareas del Turno:</div>
                 {(viewingReportModal.taskSnapshots || []).map((snap, idx) => (
                   <div key={idx} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
                     <div>
@@ -3238,7 +3026,7 @@ export default function App() {
                       className={`font-bold px-2 py-0.5 rounded ${
                         snap.status === 'COMPLETED' || snap.status === 'PENDING_REVIEW'
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-orange-100 text-[#E86C1F]'
+                          : 'bg-amber-100 text-amber-800'
                       }`}
                     >
                       {snap.status === 'COMPLETED' ? 'Completada' : snap.status === 'PENDING_REVIEW' ? 'Pend. Validación' : 'Transferida'}
@@ -3250,14 +3038,14 @@ export default function App() {
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2">
               <button
                 onClick={() => exportShiftReportToPDF(viewingReportModal, tenantName)}
-                className="px-4 py-2 rounded-xl bg-[#F7C600] hover:bg-[#eab900] text-[#176B7A] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 Descargar / Imprimir PDF
               </button>
               <button
                 onClick={() => setViewingReportModal(null)}
-                className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
               >
                 Cerrar Acta
               </button>
@@ -3269,9 +3057,9 @@ export default function App() {
       {viewingTaskHistoryModal && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="text-base font-bold">Historial y Trazabilidad de Tarea</h3>
-              <button onClick={() => setViewingTaskHistoryModal(null)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button onClick={() => setViewingTaskHistoryModal(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3280,14 +3068,14 @@ export default function App() {
                 <h4 className="font-bold text-sm text-slate-900">{viewingTaskHistoryModal.title}</h4>
                 <p className="text-slate-600 mt-1">{viewingTaskHistoryModal.description}</p>
               </div>
-              <div className="bg-orange-50 border border-orange-200 p-3 rounded-xl space-y-1">
+              <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl space-y-1">
                 <div><strong>Fecha original:</strong> {viewingTaskHistoryModal.originalDate}</div>
                 <div><strong>Turno origen:</strong> {viewingTaskHistoryModal.originShiftName}</div>
                 <div><strong>Responsable inicial:</strong> {viewingTaskHistoryModal.originUserName}</div>
                 <div><strong>Total traspasos:</strong> {viewingTaskHistoryModal.transferCount}</div>
               </div>
               <div className="space-y-2">
-                <div className="font-bold text-[#176B7A]">Registro cronológico de eventos:</div>
+                <div className="font-bold text-slate-800">Registro cronológico de eventos:</div>
                 {viewingTaskHistoryModal.comments.length === 0 ? (
                   <p className="text-slate-500">Sin comentarios o traspasos registrados aún.</p>
                 ) : (
@@ -3305,7 +3093,7 @@ export default function App() {
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setViewingTaskHistoryModal(null)}
-                className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
               >
                 Cerrar
               </button>
@@ -3317,9 +3105,9 @@ export default function App() {
       {editingTemplate && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveTemplate} className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="text-base font-bold">{editingTemplate.id ? 'Editar Tarea Maestra' : 'Nueva Tarea Maestra'}</h3>
-              <button type="button" onClick={() => setEditingTemplate(null)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setEditingTemplate(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3406,7 +3194,7 @@ export default function App() {
               <button type="button" onClick={() => setEditingTemplate(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Tarea
               </button>
             </div>
@@ -3417,9 +3205,9 @@ export default function App() {
       {editingShift && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveShift} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="text-base font-bold">{editingShift.id ? 'Editar Turno' : 'Nuevo Turno'}</h3>
-              <button type="button" onClick={() => setEditingShift(null)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setEditingShift(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3460,7 +3248,7 @@ export default function App() {
               <button type="button" onClick={() => setEditingShift(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Turno
               </button>
             </div>
@@ -3471,9 +3259,9 @@ export default function App() {
       {editingUser && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveUser} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="text-base font-bold">{editingUser.id ? 'Editar Usuario y PIN' : 'Nuevo Usuario con PIN'}</h3>
-              <button type="button" onClick={() => setEditingUser(null)} className="text-sky-200 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3490,7 +3278,7 @@ export default function App() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold mb-1 text-[#E86C1F]">Código PIN Asignado *</label>
+                  <label className="block font-bold mb-1 text-amber-800">Código PIN Asignado *</label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -3498,7 +3286,7 @@ export default function App() {
                     value={editingUser.pin}
                     onChange={(e) => setEditingUser({ ...editingUser, pin: e.target.value })}
                     placeholder="Ej. 4589"
-                    className="w-full p-2.5 rounded-xl border border-[#E86C1F] bg-orange-50/40 font-mono font-bold"
+                    className="w-full p-2.5 rounded-xl border border-amber-400 bg-amber-50/40 font-mono font-bold"
                   />
                 </div>
                 <div>
@@ -3519,7 +3307,7 @@ export default function App() {
                   <input
                     value={editingUser.department}
                     onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
-                    placeholder="Recepción Clopy Rocamar"
+                    placeholder="Recepción - Mañana"
                     className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
@@ -3529,7 +3317,7 @@ export default function App() {
                     type="email"
                     value={editingUser.email}
                     onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                    placeholder="empleado@clopyhotels.com"
+                    placeholder="empleado@hotel.com"
                     className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
@@ -3547,7 +3335,7 @@ export default function App() {
               <button type="button" onClick={() => setEditingUser(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Usuario y PIN
               </button>
             </div>
@@ -3569,9 +3357,9 @@ function TaskManageModal({ task, onClose, onUpdateStatus }) {
   return (
     <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-        <div className="p-5 bg-[#176B7A] text-white flex items-center justify-between border-b-4 border-[#F7C600]">
+        <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
           <h3 className="text-base font-bold">Gestionar Tarea Operativa</h3>
-          <button onClick={onClose} className="text-sky-200 hover:text-white cursor-pointer">
+          <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -3633,7 +3421,7 @@ function TaskManageModal({ task, onClose, onUpdateStatus }) {
             onClick={() =>
               onUpdateStatus(status, comment, status === 'BLOCKED' ? blockReason : '')
             }
-            className="px-5 py-2 rounded-xl bg-[#176B7A] text-white text-xs font-bold cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
           >
             Guardar Cambios
           </button>
