@@ -5,7 +5,7 @@ import {
   Users, Calendar, ClipboardList, BarChart3, History, Play,
   CheckSquare, Plus, Download, Eye, Edit,
   AlertCircle, FileText, Building2,
-  X, Check, Cloud, CloudOff, Lock, LogOut, KeyRound
+  X, Check, Cloud, CloudOff, Lock, LogOut, KeyRound, Printer, Award
 } from 'lucide-react';
 
 // ============================================================================
@@ -335,6 +335,30 @@ const INITIAL_SHIFT_REPORTS = [
       { title: 'Incidencia Check-in Hab. 402 - Pasaporte ilegible', status: 'PENDING', origin: 'Turno Actual', reason: 'Dependencia de terceros' },
       { title: 'Reclamación factura proforma Agencia Viajes Sol', status: 'PENDING', origin: 'Heredada (Turno Tarde)', reason: 'Falta de información o recursos' }
     ]
+  },
+  {
+    id: 'rep-2',
+    date: '2026-12-07',
+    shiftId: 'shift-afternoon',
+    shiftName: 'Turno Tarde',
+    userId: 'u-rec-2',
+    userName: 'Lucía Fernández',
+    startedAt: '2026-12-07 15:00',
+    closedAt: '2026-12-07 22:52',
+    totalTasks: 5,
+    completedCount: 4,
+    pendingTransferredCount: 1,
+    blockedCount: 0,
+    inheritedCount: 0,
+    complianceRate: 80,
+    generalNotes: 'Check-ins de grupos completados sin incidencias. Factura proforma transferida por horario bancario.',
+    taskSnapshots: [
+      { title: 'Arqueo de caja y cierre parcial de TPV', status: 'COMPLETED', origin: 'Turno Actual' },
+      { title: 'Control semanal de facturas pendientes de cobro', status: 'COMPLETED', origin: 'Turno Actual' },
+      { title: 'Verificación de reservas No-Show del día', status: 'COMPLETED', origin: 'Turno Actual' },
+      { title: 'Preparación listado llegadas día siguiente', status: 'COMPLETED', origin: 'Turno Actual' },
+      { title: 'Reclamación factura proforma Agencia Viajes Sol', status: 'PENDING', origin: 'Turno Actual', reason: 'Falta de información o recursos' }
+    ]
   }
 ];
 
@@ -348,7 +372,7 @@ const PENDING_REASONS = [
 ];
 
 // ============================================================================
-// 2. UTILIDADES DE CALENDARIO REAL Y TURNOS NOCTURNOS
+// 2. UTILIDADES DE CALENDARIO REAL, TURNOS NOCTURNOS Y GENERACIÓN DE PDF
 // ============================================================================
 
 function shouldTemplateRunOnDate(template, dateStr) {
@@ -399,19 +423,317 @@ function calculateShiftDuration(startTime, endTime) {
   };
 }
 
+// Generador nativo de Acta/Reporte PDF de alta calidad (sin dependencias externas)
+function exportShiftReportToPDF(report, hotelName) {
+  const printWindow = window.open('', '_blank', 'width=900,height=750');
+  if (!printWindow) {
+    alert('Por favor permite las ventanas emergentes en tu navegador para descargar/imprimir el PDF del reporte.');
+    return;
+  }
+
+  const completedTasks = (report.taskSnapshots || []).filter(
+    (t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW'
+  );
+  const pendingTasks = (report.taskSnapshots || []).filter(
+    (t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW'
+  );
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Acta_Cierre_${report.date}_${report.shiftName.replace(/\s+/g, '_')}</title>
+      <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { margin: 0; padding: 32px; color: #0f172a; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; }
+        .hotel-name { font-size: 18px; font-weight: 800; color: #0f172a; margin: 0; }
+        .doc-title { font-size: 13px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin: 4px 0 0 0; }
+        .meta-box { text-align: right; font-size: 11px; color: #475569; }
+        .grid-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+        .grid-info div strong { color: #0f172a; }
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+        .kpi-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+        .kpi-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+        .kpi-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+        h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin: 20px 0 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+        th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #cbd5e1; color: #334155; }
+        td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; vertical-align: top; }
+        .badge-ok { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 10px; }
+        .badge-pend { display: inline-block; padding: 2px 7px; border-radius: 4px; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 10px; }
+        .notes-box { background: #f8fafc; border-left: 4px solid #0f172a; padding: 12px; border-radius: 4px; margin-bottom: 28px; }
+        .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; page-break-inside: avoid; }
+        .sig-line { border-top: 1px solid #64748b; padding-top: 6px; font-size: 11px; color: #475569; text-align: center; }
+        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+        @media print {
+          body { padding: 16px; }
+          .no-print { display: none; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>Vista previa de documento PDF</strong> — Guarda como PDF o imprime para archivo</span>
+        <button onclick="window.print()" style="background:#f59e0b;color:#0f172a;border:none;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Guardar / Imprimir PDF</button>
+      </div>
+
+      <div class="header">
+        <div>
+          <p class="hotel-name">${hotelName}</p>
+          <p class="doc-title">Acta Oficial de Cierre de Turno — Recepción</p>
+        </div>
+        <div class="meta-box">
+          <div><strong>ID Acta:</strong> ${report.id.slice(0, 8).toUpperCase()}</div>
+          <div><strong>Fecha Operativa:</strong> ${report.date}</div>
+          <div><strong>Emitido:</strong> ${new Date().toLocaleString('es-ES')}</div>
+        </div>
+      </div>
+
+      <div class="grid-info">
+        <div><strong>Turno Cubierto:</strong> ${report.shiftName}</div>
+        <div><strong>Responsable del Turno:</strong> ${report.userName}</div>
+        <div><strong>Hora Inicio:</strong> ${report.startedAt}</div>
+        <div><strong>Hora Cierre:</strong> ${report.closedAt}</div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-val">${report.totalTasks}</div>
+          <div class="kpi-lbl">Tareas Totales</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:#15803d;">${report.completedCount}</div>
+          <div class="kpi-lbl">Completadas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:#b45309;">${report.pendingTransferredCount}</div>
+          <div class="kpi-lbl">Transferidas Relevo</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">${report.complianceRate}%</div>
+          <div class="kpi-lbl">Cumplimiento</div>
+        </div>
+      </div>
+
+      <h2>1. Tareas Completadas en el Turno (${completedTasks.length})</h2>
+      ${
+        completedTasks.length === 0
+          ? '<p style="color:#64748b;">No se completaron tareas durante este turno.</p>'
+          : `<table>
+              <thead>
+                <tr>
+                  <th style="width:55%;">Tarea Realizada</th>
+                  <th style="width:25%;">Procedencia</th>
+                  <th style="width:20%;">Estado Final</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${completedTasks
+                  .map(
+                    (t) => `
+                  <tr>
+                    <td><strong>${t.title}</strong></td>
+                    <td>${t.origin || 'Turno Actual'}</td>
+                    <td><span class="badge-ok">${t.status === 'PENDING_REVIEW' ? 'Pend. Validación Dir.' : 'Completada'}</span></td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>`
+      }
+
+      <h2>2. Tareas Pendientes Transferidas al Siguiente Turno (${pendingTasks.length})</h2>
+      ${
+        pendingTasks.length === 0
+          ? '<p style="color:#15803d;font-weight:600;">Todas las tareas asignadas fueron resueltas. Sin pendientes para el relevo.</p>'
+          : `<table>
+              <thead>
+                <tr>
+                  <th style="width:40%;">Tarea Transferida</th>
+                  <th style="width:20%;">Procedencia</th>
+                  <th style="width:40%;">Motivo Justificado y Observaciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pendingTasks
+                  .map(
+                    (t) => `
+                  <tr>
+                    <td><strong>${t.title}</strong></td>
+                    <td>${t.origin || 'Turno Actual'}</td>
+                    <td>
+                      <span class="badge-pend">${t.reason || 'Transferida'}</span>
+                      ${t.note ? `<div style="margin-top:4px;color:#334155;">${t.note}</div>` : ''}
+                    </td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>`
+      }
+
+      <h2>3. Observaciones Generales para el Relevo</h2>
+      <div class="notes-box">
+        ${report.generalNotes || 'Sin observaciones generales adicionales.'}
+      </div>
+
+      <div class="signatures">
+        <div class="sig-line">Firma Recepcionista Saliente<br/><strong>${report.userName}</strong></div>
+        <div class="sig-line">Supervisión / Vº Bº Dirección</div>
+      </div>
+
+      <div class="footer">
+        Documento generado automáticamente por HotelOps FrontDesk • Registro operativo verificable e inmutable
+      </div>
+
+      <script>
+        window.onload = function() {
+          setTimeout(function() { window.print(); }, 300);
+        };
+      </script>
+    </body>
+    </html>
+  `;
+
+  printWindow.document.open();
+  printWindow.document.write(htmlContent);
+  printWindow.document.close();
+}
+
+// Exportación PDF de Evaluación Global de Empleados y Reportes Filtrados
+function exportEvaluationSummaryToPDF(evaluationStats, filteredReports, hotelName, dateFilterLabel) {
+  const printWindow = window.open('', '_blank', 'width=950,height=780');
+  if (!printWindow) {
+    alert('Por favor permite las ventanas emergentes en tu navegador para generar el PDF.');
+    return;
+  }
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Informe_Evaluacion_Operativa_${new Date().toISOString().split('T')[0]}</title>
+      <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { margin: 0; padding: 32px; color: #0f172a; background: #fff; font-size: 12px; line-height: 1.5; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0f172a; padding-bottom: 14px; margin-bottom: 22px; }
+        .hotel-name { font-size: 18px; font-weight: 800; margin: 0; }
+        .doc-title { font-size: 13px; font-weight: 700; color: #b45309; text-transform: uppercase; margin: 4px 0 0 0; }
+        h2 { font-size: 13px; text-transform: uppercase; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin: 22px 0 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th { background: #f1f5f9; text-align: left; padding: 8px 10px; font-size: 11px; border: 1px solid #cbd5e1; color: #334155; }
+        td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; }
+        .score-high { color: #15803d; font-weight: 800; }
+        .score-mid { color: #b45309; font-weight: 800; }
+        @media print { .no-print { display: none; } body { padding: 16px; } }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>Informe Ejecutivo de Evaluación Operativa</strong></span>
+        <button onclick="window.print()" style="background:#f59e0b;color:#0f172a;border:none;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Guardar / Imprimir PDF</button>
+      </div>
+
+      <div class="header">
+        <div>
+          <p class="hotel-name">${hotelName}</p>
+          <p class="doc-title">Informe de Reportes y Evaluación de Desempeño — Recepción</p>
+        </div>
+        <div style="text-align:right;font-size:11px;color:#475569;">
+          <div><strong>Filtro aplicado:</strong> ${dateFilterLabel}</div>
+          <div><strong>Fecha emisión:</strong> ${new Date().toLocaleString('es-ES')}</div>
+        </div>
+      </div>
+
+      <h2>1. Evaluación de Cumplimiento por Empleado</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Empleado</th>
+            <th>Departamento</th>
+            <th>Turnos Cerrados</th>
+            <th>Tareas Asignadas</th>
+            <th>Completadas</th>
+            <th>Transferidas</th>
+            <th>% Cumplimiento</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${evaluationStats
+            .map(
+              (st) => `
+            <tr>
+              <td><strong>${st.name}</strong></td>
+              <td>${st.department}</td>
+              <td>${st.shiftsCount}</td>
+              <td>${st.totalTasks}</td>
+              <td>${st.completedTasks}</td>
+              <td>${st.transferredTasks}</td>
+              <td class="${st.avgCompliance >= 80 ? 'score-high' : 'score-mid'}">${st.avgCompliance}%</td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+
+      <h2>2. Historial Detallado de Cierres Incluidos (${filteredReports.length})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Turno</th>
+            <th>Empleado</th>
+            <th>Completadas / Total</th>
+            <th>Transferidas</th>
+            <th>Cumplimiento</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filteredReports
+            .map(
+              (r) => `
+            <tr>
+              <td>${r.date}</td>
+              <td>${r.shiftName}</td>
+              <td><strong>${r.userName}</strong></td>
+              <td>${r.completedCount} / ${r.totalTasks}</td>
+              <td>${r.pendingTransferredCount}</td>
+              <td><strong>${r.complianceRate}%</strong></td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+
+      <script>
+        window.onload = function() {
+          setTimeout(function() { window.print(); }, 300);
+        };
+      </script>
+    </body>
+    </html>
+  `;
+
+  printWindow.document.open();
+  printWindow.document.write(htmlContent);
+  printWindow.document.close();
+}
+
 // ============================================================================
-// 3. COMPONENTE PRINCIPAL CON ACCESO POR DESPLEGABLE DE USUARIO + PIN
+// 3. COMPONENTE PRINCIPAL
 // ============================================================================
 
 export default function App() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [operationalDate, setOperationalDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  // Estado operativo principal
   const [tenantName, setTenantName] = useState(INITIAL_TENANT.name);
   const [users, setUsers] = useState(INITIAL_USERS);
 
-  // Autenticación mediante desplegable de usuarios + PIN
+  // Acceso por desplegable de usuarios + PIN
   const [currentUserId, setCurrentUserId] = useState(null);
   const [loginSelectedUserId, setLoginSelectedUserId] = useState(INITIAL_USERS[0].id);
   const [loginPinInput, setLoginPinInput] = useState('');
@@ -429,12 +751,19 @@ export default function App() {
   const [activeShiftSession, setActiveShiftSession] = useState(null);
   const [selectedShiftToStart, setSelectedShiftToStart] = useState('shift-morning');
 
+  // Filtros de la pestaña Reportes y Evaluación
+  const [reportFilterUser, setReportFilterUser] = useState('ALL');
+  const [reportFilterShift, setReportFilterShift] = useState('ALL');
+  const [reportFilterDateFrom, setReportFilterDateFrom] = useState('');
+  const [reportFilterDateTo, setReportFilterDateTo] = useState('');
+
   // Modales y Notificaciones
   const [toast, setToast] = useState(null);
   const [selectedTaskModal, setSelectedTaskModal] = useState(null);
   const [isClosingShiftModal, setIsClosingShiftModal] = useState(false);
   const [closeShiftJustifications, setCloseShiftJustifications] = useState({});
   const [closeShiftGeneralNotes, setCloseShiftGeneralNotes] = useState('');
+  const [autoExportPdfOnClose, setAutoExportPdfOnClose] = useState(true);
   const [viewingReportModal, setViewingReportModal] = useState(null);
   const [viewingTaskHistoryModal, setViewingTaskHistoryModal] = useState(null);
 
@@ -453,7 +782,7 @@ export default function App() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  // Cargar datos desde Supabase al abrir la aplicación
+  // Cargar datos desde Supabase al iniciar
   const loadCloudData = async () => {
     if (!supabase) return;
     setIsSyncing(true);
@@ -895,7 +1224,7 @@ export default function App() {
   };
 
   // ============================================================================
-  // 6. CIERRE OBLIGATORIO DE TURNO Y TRANSFERENCIA SIN DUPLICADOS
+  // 6. CIERRE OBLIGATORIO DE TURNO + GENERACIÓN AUTOMÁTICA DE PDF
   // ============================================================================
 
   const handleConfirmCloseShift = async () => {
@@ -1045,11 +1374,59 @@ export default function App() {
     setIsClosingShiftModal(false);
     setActiveShiftSession(null);
     setViewingReportModal(newReport);
-    showToast('Turno cerrado correctamente. Informe generado y pendientes transferidos.', 'success');
+
+    // Exportar PDF automáticamente al cerrar turno si está marcado
+    if (autoExportPdfOnClose) {
+      exportShiftReportToPDF(newReport, tenantName);
+    }
+
+    showToast('Turno cerrado, informe PDF generado y pendientes transferidos.', 'success');
   };
 
   // ============================================================================
-  // 7. ACCIONES DE ADMINISTRACIÓN (INCLUYE GESTIÓN DE PIN POR USUARIO)
+  // 7. CÁLCULOS DE REPORTES Y EVALUACIÓN DE DESEMPEÑO
+  // ============================================================================
+
+  const filteredReports = useMemo(() => {
+    return shiftReports.filter((r) => {
+      if (currentUser?.role === 'RECEPTIONIST' && r.userId !== currentUser.id) {
+        return false;
+      }
+      if (reportFilterUser !== 'ALL' && r.userId !== reportFilterUser) return false;
+      if (reportFilterShift !== 'ALL' && r.shiftId !== reportFilterShift) return false;
+      if (reportFilterDateFrom && r.date < reportFilterDateFrom) return false;
+      if (reportFilterDateTo && r.date > reportFilterDateTo) return false;
+      return true;
+    });
+  }, [shiftReports, currentUser, reportFilterUser, reportFilterShift, reportFilterDateFrom, reportFilterDateTo]);
+
+  const employeeEvaluationStats = useMemo(() => {
+    const receptionistUsers = users.filter((u) => u.role === 'RECEPTIONIST');
+    return receptionistUsers.map((emp) => {
+      const empReports = shiftReports.filter((r) => r.userId === emp.id);
+      const shiftsCount = empReports.length;
+      const totalTasks = empReports.reduce((acc, r) => acc + (r.totalTasks || 0), 0);
+      const completedTasks = empReports.reduce((acc, r) => acc + (r.completedCount || 0), 0);
+      const transferredTasks = empReports.reduce((acc, r) => acc + (r.pendingTransferredCount || 0), 0);
+      const avgCompliance =
+        totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : shiftsCount > 0 ? 100 : 0;
+
+      return {
+        id: emp.id,
+        name: emp.name,
+        avatar: emp.avatar,
+        department: emp.department,
+        shiftsCount,
+        totalTasks,
+        completedTasks,
+        transferredTasks,
+        avgCompliance
+      };
+    });
+  }, [users, shiftReports]);
+
+  // ============================================================================
+  // 8. ACCIONES DE ADMINISTRACIÓN
   // ============================================================================
 
   const handleSaveTemplate = async (e) => {
@@ -1253,7 +1630,7 @@ export default function App() {
 
   const handleExportCSV = () => {
     const headers = ['Fecha', 'Turno', 'Empleado', 'Total Tareas', 'Completadas', 'Transferidas', 'Bloqueadas', '% Cumplimiento'];
-    const rows = shiftReports.map((r) => [
+    const rows = filteredReports.map((r) => [
       r.date,
       `"${r.shiftName}"`,
       `"${r.userName}"`,
@@ -1267,16 +1644,16 @@ export default function App() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `informe_operativo_recepcion_${operationalDate}.csv`);
+    link.setAttribute('download', `reportes_evaluacion_recepcion_${operationalDate}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    addAuditLog('REPORT_EXPORTED', 'Informes de Cierre', 'Exportación de datos operativos en formato Excel/CSV.');
+    addAuditLog('REPORT_EXPORTED', 'Reportes y Evaluación', 'Exportación de datos operativos en formato Excel/CSV.');
     showToast('Informe exportado en formato compatible con Excel (.csv).', 'success');
   };
 
   // ============================================================================
-  // 8. PANTALLA DE ACCESO CON DESPLEGABLE DE USUARIOS + PIN
+  // 9. PANTALLA DE ACCESO CON DESPLEGABLE DE USUARIOS + PIN
   // ============================================================================
 
   if (!currentUser) {
@@ -1396,7 +1773,7 @@ export default function App() {
   }
 
   // ============================================================================
-  // 9. INTERFAZ OPERATIVA (UNA VEZ VALIDADO EL PIN)
+  // 10. INTERFAZ OPERATIVA (UNA VEZ VALIDADO EL PIN)
   // ============================================================================
 
   const kpiPendingReviewCount = taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length;
@@ -1467,7 +1844,6 @@ export default function App() {
               />
             </div>
 
-            {/* Usuario Activo y Botón para Cambiar Usuario con PIN */}
             <div className="flex items-center gap-2.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
               <div
                 className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${
@@ -1513,15 +1889,15 @@ export default function App() {
                   Mi Turno Operativo
                 </button>
                 <button
-                  onClick={() => setActiveTab('my_reports')}
+                  onClick={() => setActiveTab('reports_evaluation')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    activeTab === 'my_reports'
+                    activeTab === 'reports_evaluation'
                       ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  Actas de Cierre ({shiftReports.length})
+                  Reportes y Evaluación PDF
                 </button>
               </>
             ) : (
@@ -1536,6 +1912,17 @@ export default function App() {
                 >
                   <BarChart3 className="w-4 h-4" />
                   Supervisión General
+                </button>
+                <button
+                  onClick={() => setActiveTab('reports_evaluation')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'reports_evaluation'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <Award className="w-4 h-4" />
+                  Reportes y Evaluación PDF
                 </button>
                 <button
                   onClick={() => setActiveTab('admin_tasks')}
@@ -1571,15 +1958,15 @@ export default function App() {
                   Usuarios y PINs
                 </button>
                 <button
-                  onClick={() => setActiveTab('admin_reports')}
+                  onClick={() => setActiveTab('admin_audit')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    activeTab === 'admin_reports'
+                    activeTab === 'admin_audit'
                       ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
-                  <FileText className="w-4 h-4" />
-                  Informes y Auditoría
+                  <History className="w-4 h-4" />
+                  Auditoría
                 </button>
               </>
             )}
@@ -1714,12 +2101,13 @@ export default function App() {
                       onClick={() => {
                         setCloseShiftJustifications({});
                         setCloseShiftGeneralNotes('');
+                        setAutoExportPdfOnClose(true);
                         setIsClosingShiftModal(true);
                       }}
                       className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
                     >
                       <CheckSquare className="w-4 h-4 text-amber-400" />
-                      Realizar Cierre de Turno
+                      Cerrar Turno y Exportar PDF
                     </button>
                   </div>
                 </div>
@@ -1872,33 +2260,248 @@ export default function App() {
           </div>
         )}
 
-        {/* VISTA RECEPCIONISTA: ACTAS DE CIERRE */}
-        {currentUser.role === 'RECEPTIONIST' && activeTab === 'my_reports' && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-slate-200">
-              <h2 className="text-base font-bold text-slate-900">Historial de Cierres de Turno</h2>
-              <p className="text-xs text-slate-500">Registro verificable e inmutable de jornadas cerradas</p>
+        {/* ==================================================================== */}
+        {/* PESTAÑA DEDICADA: REPORTES Y EVALUACIÓN CON EXPORTACIÓN A PDF        */}
+        {/* ==================================================================== */}
+        {activeTab === 'reports_evaluation' && (
+          <div className="space-y-6">
+            {/* Cabecera y botones de exportación global */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-500" />
+                  Reportes Operativos y Evaluación de Desempeño
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Consulta el rendimiento por empleado y descarga cualquier acta de cierre de turno en formato PDF oficial
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {currentUser.role === 'ADMIN' && (
+                  <>
+                    <button
+                      onClick={() =>
+                        exportEvaluationSummaryToPDF(
+                          employeeEvaluationStats,
+                          filteredReports,
+                          tenantName,
+                          reportFilterUser === 'ALL'
+                            ? 'Todo el equipo'
+                            : users.find((u) => u.id === reportFilterUser)?.name || 'Filtrado'
+                        )
+                      }
+                      className="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer"
+                    >
+                      <Printer className="w-4 h-4" />
+                      Exportar Evaluación PDF
+                    </button>
+                    <button
+                      onClick={handleExportCSV}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      Excel (.csv)
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-            <div className="divide-y divide-slate-200">
-              {shiftReports.map((rep) => (
-                <div key={rep.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="font-bold text-sm text-slate-900">
-                      {rep.date} — {rep.shiftName}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Cerrado por <strong>{rep.userName}</strong> a las {rep.closedAt} • Cumplimiento: <strong>{rep.complianceRate}%</strong>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setViewingReportModal(rep)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye className="w-4 h-4" />
-                    Ver Acta
-                  </button>
+
+            {/* Cuadro de Evaluación por Empleado (Visible para Dirección) */}
+            {currentUser.role === 'ADMIN' && (
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-slate-200">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Evaluación Individual del Equipo de Recepción
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Métricas acumuladas de cumplimiento, tareas ejecutadas y traspasos al relevo
+                  </p>
                 </div>
-              ))}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5">
+                  {employeeEvaluationStats.map((emp) => (
+                    <div
+                      key={emp.id}
+                      className="border border-slate-200 rounded-2xl p-4 bg-slate-50/60 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                            {emp.avatar}
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm text-slate-900">{emp.name}</div>
+                            <div className="text-[11px] text-slate-500">{emp.department}</div>
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-lg text-xs font-extrabold ${
+                            emp.avgCompliance >= 80
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : emp.avgCompliance >= 60
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {emp.avgCompliance}%
+                        </span>
+                      </div>
+
+                      <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            emp.avgCompliance >= 80 ? 'bg-emerald-600' : 'bg-amber-500'
+                          }`}
+                          style={{ width: `${emp.avgCompliance}%` }}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
+                        <div className="bg-white p-2 rounded-xl border border-slate-200">
+                          <div className="font-bold text-slate-900">{emp.shiftsCount}</div>
+                          <div className="text-[10px] text-slate-500">Turnos</div>
+                        </div>
+                        <div className="bg-white p-2 rounded-xl border border-slate-200">
+                          <div className="font-bold text-emerald-700">{emp.completedTasks}</div>
+                          <div className="text-[10px] text-slate-500">Hechas</div>
+                        </div>
+                        <div className="bg-white p-2 rounded-xl border border-slate-200">
+                          <div className="font-bold text-amber-700">{emp.transferredTasks}</div>
+                          <div className="text-[10px] text-slate-500">Traspasos</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Filtros de búsqueda de Reportes */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {currentUser.role === 'ADMIN' && (
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Filtrar por Empleado</label>
+                  <select
+                    value={reportFilterUser}
+                    onChange={(e) => setReportFilterUser(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50"
+                  >
+                    <option value="ALL">Todos los empleados</option>
+                    {users
+                      .filter((u) => u.role === 'RECEPTIONIST')
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Filtrar por Turno</label>
+                <select
+                  value={reportFilterShift}
+                  onChange={(e) => setReportFilterShift(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50"
+                >
+                  <option value="ALL">Todos los turnos</option>
+                  {shifts.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Desde fecha</label>
+                <input
+                  type="date"
+                  value={reportFilterDateFrom}
+                  onChange={(e) => setReportFilterDateFrom(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Hasta fecha</label>
+                <input
+                  type="date"
+                  value={reportFilterDateTo}
+                  onChange={(e) => setReportFilterDateTo(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50"
+                />
+              </div>
+            </div>
+
+            {/* Listado de Actas de Cierre con botón Exportar PDF individual */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Actas de Cierre de Turno ({filteredReports.length})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Cada acta registra las tareas realizadas, tareas transferidas y observaciones del turno
+                  </p>
+                </div>
+              </div>
+
+              {filteredReports.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  No hay reportes de cierre que coincidan con los filtros seleccionados.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200">
+                  {filteredReports.map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm text-slate-900">
+                            {rep.date} — {rep.shiftName}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                              rep.complianceRate >= 80
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {rep.complianceRate}% Cumplimiento
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-600">
+                          Responsable: <strong>{rep.userName}</strong> • Cerrado: {rep.closedAt}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          Tareas completadas: <strong className="text-emerald-700">{rep.completedCount}</strong> de {rep.totalTasks} • Transferidas al relevo: <strong className="text-amber-700">{rep.pendingTransferredCount}</strong>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => setViewingReportModal(rep)}
+                          className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                          Ver Detalle
+                        </button>
+                        <button
+                          onClick={() => exportShiftReportToPDF(rep, tenantName)}
+                          className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Printer className="w-4 h-4 text-amber-400" />
+                          Exportar PDF
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1927,11 +2530,9 @@ export default function App() {
                 <div className="text-xs text-emerald-600 mt-1">Generación automática</div>
               </div>
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="text-xs font-semibold text-slate-500">Usuarios Activos con PIN</div>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {users.filter((u) => u.active).length}
-                </div>
-                <div className="text-xs text-slate-500 mt-1">Acceso controlado</div>
+                <div className="text-xs font-semibold text-slate-500">Actas de Cierre Emitidas</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{shiftReports.length}</div>
+                <div className="text-xs text-slate-500 mt-1">Listas para exportar en PDF</div>
               </div>
             </div>
 
@@ -2193,61 +2794,25 @@ export default function App() {
           </div>
         )}
 
-        {/* INFORMES Y AUDITORÍA */}
-        {currentUser.role === 'ADMIN' && activeTab === 'admin_reports' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Informes de Cierre de Turno</h2>
-                <p className="text-xs text-slate-500">Consulta el cumplimiento por turno y exporta a Excel</p>
-              </div>
-              <button
-                onClick={handleExportCSV}
-                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                Exportar a Excel (.csv)
-              </button>
+        {/* AUDITORÍA DEL SISTEMA */}
+        {currentUser.role === 'ADMIN' && activeTab === 'admin_audit' && (
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="p-5 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-900">Bitácora de Auditoría del Sistema</h3>
+              <p className="text-xs text-slate-500">Registro cronológico de inicios, cierres, traspasos y cambios administrativos</p>
             </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
-              {shiftReports.map((rep) => (
-                <div key={rep.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+            <div className="divide-y divide-slate-200 max-h-[600px] overflow-y-auto">
+              {auditLogs.map((log) => (
+                <div key={log.id} className="p-3.5 px-5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <div className="font-bold text-sm text-slate-900">
-                      {rep.date} — {rep.shiftName} ({rep.userName})
-                    </div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      Completadas: {rep.completedCount}/{rep.totalTasks} ({rep.complianceRate}%) • Transferidas: {rep.pendingTransferredCount}
-                    </div>
+                    <span className="font-bold text-slate-900">{log.userName}</span>{' '}
+                    <span className="text-slate-500">[{log.action}]</span> —{' '}
+                    <span className="font-semibold text-slate-800">{log.entity}:</span>{' '}
+                    <span className="text-slate-600">{log.details}</span>
                   </div>
-                  <button
-                    onClick={() => setViewingReportModal(rep)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold cursor-pointer"
-                  >
-                    Ver Informe
-                  </button>
+                  <span className="text-slate-400 shrink-0">{log.timestamp}</span>
                 </div>
               ))}
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="p-5 border-b border-slate-200">
-                <h3 className="text-base font-bold text-slate-900">Bitácora de Auditoría del Sistema</h3>
-              </div>
-              <div className="divide-y divide-slate-200 max-h-96 overflow-y-auto">
-                {auditLogs.map((log) => (
-                  <div key={log.id} className="p-3.5 px-5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-slate-900">{log.userName}</span>{' '}
-                      <span className="text-slate-500">[{log.action}]</span> —{' '}
-                      <span className="font-semibold text-slate-800">{log.entity}:</span>{' '}
-                      <span className="text-slate-600">{log.details}</span>
-                    </div>
-                    <span className="text-slate-400 shrink-0">{log.timestamp}</span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         )}
@@ -2268,13 +2833,14 @@ export default function App() {
         />
       )}
 
+      {/* MODAL DE CIERRE OBLIGATORIO DE TURNO CON OPCIÓN DE EXPORTAR PDF */}
       {isClosingShiftModal && activeShiftSession && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold">Cierre Obligatorio — {activeShiftSession.shiftName}</h3>
-                <p className="text-xs text-slate-400">Las tareas no completadas se transferirán automáticamente al siguiente turno</p>
+                <p className="text-xs text-slate-400">Se generará el acta de cierre con las tareas realizadas y se transferirán los pendientes</p>
               </div>
               <button onClick={() => setIsClosingShiftModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
@@ -2282,6 +2848,35 @@ export default function App() {
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
+              {/* Resumen previo de lo que hizo en el turno */}
+              <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center text-xs">
+                <div>
+                  <div className="text-lg font-extrabold text-emerald-700">
+                    {myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length}
+                  </div>
+                  <div className="text-slate-500 font-semibold">Tareas Completadas</div>
+                </div>
+                <div>
+                  <div className="text-lg font-extrabold text-amber-700">
+                    {myShiftTasks.filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW').length}
+                  </div>
+                  <div className="text-slate-500 font-semibold">Pendientes a Transferir</div>
+                </div>
+                <div>
+                  <div className="text-lg font-extrabold text-slate-900">
+                    {myShiftTasks.length > 0
+                      ? Math.round(
+                          (myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length /
+                            myShiftTasks.length) *
+                            100
+                        )
+                      : 100}
+                    %
+                  </div>
+                  <div className="text-slate-500 font-semibold">Cumplimiento</div>
+                </div>
+              </div>
+
               {myShiftTasks.filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW').length === 0 ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-900 font-medium">
                   ¡Todas las tareas del turno están completadas! No quedan pendientes por transferir.
@@ -2342,6 +2937,18 @@ export default function App() {
                   className="w-full p-2.5 rounded-xl border border-slate-300 text-xs"
                 />
               </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer text-xs">
+                <input
+                  type="checkbox"
+                  checked={autoExportPdfOnClose}
+                  onChange={(e) => setAutoExportPdfOnClose(e.target.checked)}
+                />
+                <Printer className="w-4 h-4 text-slate-700" />
+                <span className="font-bold text-slate-800">
+                  Exportar automáticamente el Acta de Cierre en PDF al confirmar
+                </span>
+              </label>
             </div>
 
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -2353,15 +2960,17 @@ export default function App() {
               </button>
               <button
                 onClick={handleConfirmCloseShift}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                Confirmar Cierre y Generar Acta
+                <Printer className="w-4 h-4 text-amber-400" />
+                Confirmar Cierre y Generar PDF
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* MODAL DE VISTA PREVIA DE ACTA DE CIERRE CON BOTÓN EXPORTAR PDF */}
       {viewingReportModal && (
         <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
@@ -2413,12 +3022,27 @@ export default function App() {
                         {snap.origin} {snap.reason ? `• Motivo: ${snap.reason}` : ''}
                       </div>
                     </div>
-                    <span className="font-bold px-2 py-0.5 rounded bg-slate-100">{snap.status}</span>
+                    <span
+                      className={`font-bold px-2 py-0.5 rounded ${
+                        snap.status === 'COMPLETED' || snap.status === 'PENDING_REVIEW'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {snap.status === 'COMPLETED' ? 'Completada' : snap.status === 'PENDING_REVIEW' ? 'Pend. Validación' : 'Transferida'}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2">
+              <button
+                onClick={() => exportShiftReportToPDF(viewingReportModal, tenantName)}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                Descargar / Imprimir PDF
+              </button>
               <button
                 onClick={() => setViewingReportModal(null)}
                 className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
@@ -2723,7 +3347,7 @@ export default function App() {
 }
 
 // ============================================================================
-// 10. SUBCOMPONENTE MODAL PARA GESTIÓN DETALLADA DE TAREA EN RECEPCIÓN
+// 11. SUBCOMPONENTE MODAL PARA GESTIÓN DETALLADA DE TAREA EN RECEPCIÓN
 // ============================================================================
 function TaskManageModal({ task, onClose, onUpdateStatus }) {
   const [status, setStatus] = useState(task.status);
