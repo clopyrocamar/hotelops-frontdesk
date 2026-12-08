@@ -1,18 +1,37 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import {
   CheckCircle2, Clock, AlertTriangle, ArrowRightLeft, Lock, ShieldCheck,
   Users, Calendar, ClipboardList, BarChart3, History, LogOut, Play,
   CheckSquare, Plus, Search, Filter, Download, Eye, Edit, Trash2,
   Power, KeyRound, ChevronRight, AlertCircle, FileText, Building2,
-  UserCheck, RefreshCw, X, Check, Info, Sparkles, ArrowUpRight, Layers
+  UserCheck, RefreshCw, X, Check, Info, Sparkles, ArrowUpRight, Layers,
+  Database, Cloud, CloudOff, LogIn, User
 } from 'lucide-react';
+
+// ============================================================================
+// 0. CONFIGURACIÓN DE CONEXIÓN A BASE DE DATOS REAL (SUPABASE)
+// ============================================================================
+const SUPABASE_URL = import.meta?.env?.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = import.meta?.env?.VITE_SUPABASE_ANON_KEY || '';
+const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+// persistSession: false garantiza que cada vez que abran la app deban autenticarse
+const supabase = isCloudConfigured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: true
+      }
+    })
+  : null;
 
 // ============================================================================
 // 1. ARQUITECTURA, MODELO DE DATOS INICIAL Y MOTOR DE REGLAS DE NEGOCIO
 // ============================================================================
 
 const INITIAL_TENANT = {
-  id: 'hotel-benidorm-palace-01',
+  id: '11111111-1111-1111-1111-111111111111',
   name: 'Grand Hotel Mediterráneo ****',
   timezone: 'Europe/Madrid',
   currency: 'EUR'
@@ -24,6 +43,7 @@ const INITIAL_USERS = [
     tenantId: INITIAL_TENANT.id,
     name: 'Elena Rostova',
     email: 'direccion@hotelmediterraneo.es',
+    pin: '1234',
     role: 'ADMIN',
     active: true,
     avatar: 'ER',
@@ -35,6 +55,7 @@ const INITIAL_USERS = [
     tenantId: INITIAL_TENANT.id,
     name: 'Carlos Mendoza',
     email: 'cmendoza@hotelmediterraneo.es',
+    pin: '1111',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'CM',
@@ -46,6 +67,7 @@ const INITIAL_USERS = [
     tenantId: INITIAL_TENANT.id,
     name: 'Lucía Fernández',
     email: 'lfernandez@hotelmediterraneo.es',
+    pin: '2222',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'LF',
@@ -57,6 +79,7 @@ const INITIAL_USERS = [
     tenantId: INITIAL_TENANT.id,
     name: 'Javier Soler',
     email: 'jsoler@hotelmediterraneo.es',
+    pin: '3333',
     role: 'RECEPTIONIST',
     active: true,
     avatar: 'JS',
@@ -65,7 +88,6 @@ const INITIAL_USERS = [
   }
 ];
 
-// Definición de Turnos (Incluyendo turno nocturno que cruza medianoche)
 const INITIAL_SHIFTS = [
   {
     id: 'shift-morning',
@@ -102,7 +124,6 @@ const INITIAL_SHIFTS = [
   }
 ];
 
-// Definición de Tareas Maestras (Plantillas recurrentes)
 const INITIAL_TASK_TEMPLATES = [
   {
     id: 'tpl-1',
@@ -110,12 +131,12 @@ const INITIAL_TASK_TEMPLATES = [
     title: 'Revisión de llegadas VIP y asignación de habitaciones',
     description: 'Verificar reservas VIP del día, confirmar amenidades con Pisos y bloquear habitaciones silenciosas.',
     category: 'Reservas y VIP',
-    frequency: 'DAILY', // DAILY, WEEKLY, BIWEEKLY, ANNUAL
+    frequency: 'DAILY',
     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
     shiftIds: ['shift-morning'],
     deadlineTime: '11:30',
     estimatedMinutes: 30,
-    priority: 'HIGH', // LOW, MEDIUM, HIGH, URGENT
+    priority: 'HIGH',
     assignedRole: 'RECEPTIONIST',
     instructions: 'Revisar notas de reserva en PMS. Confirmar tarjeta de bienvenida firmada por Dirección.',
     requiresAdminReview: false,
@@ -179,7 +200,7 @@ const INITIAL_TASK_TEMPLATES = [
     description: 'Revisar saldos de agencias y empresas con crédito autorizado y enviar recordatorios de vencimiento.',
     category: 'Facturación y Caja',
     frequency: 'WEEKLY',
-    scheduleConfig: { daysOfWeek: [2] }, // Martes (Hoy es Martes 8 Dic 2026)
+    scheduleConfig: { daysOfWeek: [2] },
     shiftIds: ['shift-afternoon'],
     deadlineTime: '20:00',
     estimatedMinutes: 40,
@@ -196,7 +217,7 @@ const INITIAL_TASK_TEMPLATES = [
     description: 'Auditar el inventario físico de llaves maestras de recepción y verificar caducidad de codificación.',
     category: 'Seguridad y Control',
     frequency: 'BIWEEKLY',
-    scheduleConfig: { anchorDate: '2026-11-24' }, // Exactamente hace 14 días -> Toca hoy!
+    scheduleConfig: { anchorDate: '2026-11-24' },
     shiftIds: ['shift-morning'],
     deadlineTime: '13:00',
     estimatedMinutes: 25,
@@ -213,7 +234,7 @@ const INITIAL_TASK_TEMPLATES = [
     description: 'Comprobar carga de tarifas oficiales para el próximo ejercicio fiscal en el motor de reservas.',
     category: 'Administración',
     frequency: 'ANNUAL',
-    scheduleConfig: { month: 12, day: 8 }, // 8 de Diciembre -> Toca hoy!
+    scheduleConfig: { month: 12, day: 8 },
     shiftIds: ['shift-morning'],
     deadlineTime: '14:00',
     estimatedMinutes: 60,
@@ -225,7 +246,6 @@ const INITIAL_TASK_TEMPLATES = [
   }
 ];
 
-// Instancias de Tareas Operativas (Incluye tareas heredadas con trazabilidad para demostrar continuidad)
 const INITIAL_TASK_INSTANCES = [
   {
     id: 'inst-inherited-101',
@@ -238,7 +258,6 @@ const INITIAL_TASK_INSTANCES = [
     priority: 'URGENT',
     deadlineTime: '10:30',
     requiresAdminReview: false,
-    // Trazabilidad de origen y herencia (Regla de negocio clave)
     originalDate: '2026-12-07',
     originShiftId: 'shift-night',
     originShiftName: 'Turno Noche (Auditoría)',
@@ -247,7 +266,7 @@ const INITIAL_TASK_INSTANCES = [
     currentShiftId: 'shift-morning',
     currentUserId: 'u-rec-1',
     transferCount: 1,
-    status: 'PENDING', // PENDING, IN_PROGRESS, COMPLETED, BLOCKED, PENDING_REVIEW
+    status: 'PENDING',
     lastTransferReason: 'Dependencia de terceros',
     comments: [
       {
@@ -272,7 +291,6 @@ const INITIAL_TASK_INSTANCES = [
     priority: 'HIGH',
     deadlineTime: '13:00',
     requiresAdminReview: true,
-    // Heredada 2 turnos consecutivos (Tarde ayer -> Noche ayer -> Mañana hoy)
     originalDate: '2026-12-07',
     originShiftId: 'shift-afternoon',
     originShiftName: 'Turno Tarde',
@@ -326,16 +344,6 @@ const INITIAL_AUDIT_LOGS = [
     action: 'SHIFT_CLOSED',
     entity: 'Turno Noche (2026-12-07/08)',
     details: 'Cierre de turno nocturno completado. 3 completadas, 2 transferidas al Turno Mañana.'
-  },
-  {
-    id: 'log-3',
-    timestamp: '2026-12-08 08:35',
-    userId: 'u-admin-1',
-    userName: 'Elena Rostova',
-    role: 'ADMIN',
-    action: 'TEMPLATE_VERIFIED',
-    entity: 'Planificación Anual',
-    details: 'Verificación de tareas periódicas programadas para diciembre 2026.'
   }
 ];
 
@@ -379,14 +387,10 @@ const PENDING_REASONS = [
 // 2. UTILIDADES DE CALENDARIO REAL Y CONTINUIDAD OPERATIVA
 // ============================================================================
 
-/**
- * Evalúa si una plantilla periódica debe ejecutarse en una fecha real dada
- * Cumple Regla 12: Cálculo con fechas reales para quincenal y anual.
- */
 function shouldTemplateRunOnDate(template, dateStr) {
   if (!template.active) return false;
   const targetDate = new Date(dateStr + 'T12:00:00');
-  const dayOfWeek = targetDate.getDay(); // 0 = Dom, 1 = Lun, 2 = Mar...
+  const dayOfWeek = targetDate.getDay();
   const month = targetDate.getMonth() + 1;
   const dayOfMonth = targetDate.getDate();
 
@@ -412,9 +416,6 @@ function shouldTemplateRunOnDate(template, dateStr) {
   }
 }
 
-/**
- * Calcula duración real de un turno contemplando cruce de medianoche (Regla 11)
- */
 function calculateShiftDuration(startTime, endTime) {
   const [sh, sm] = startTime.split(':').map(Number);
   const [eh, em] = endTime.split(':').map(Number);
@@ -439,12 +440,22 @@ function calculateShiftDuration(startTime, endTime) {
 // ============================================================================
 
 export default function App() {
-  // Estado de Sesión y Navegación
-  const [currentUser, setCurrentUser] = useState(INITIAL_USERS[1]); // Inicia como Carlos Mendoza (Recepcionista)
-  const [activeTab, setActiveTab] = useState('workbench'); // workbench | admin_dashboard | tasks_master | shifts_admin | users_admin | reports | audit
-  const [operationalDate, setOperationalDate] = useState('2026-12-08');
+  // Estado de Autenticación Obligatoria al Entrar
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authSession, setAuthSession] = useState(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [selectedLocalUserId, setSelectedLocalUserId] = useState(INITIAL_USERS[1].id);
+  const [localPin, setLocalPin] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
-  // Persistencia en memoria (Base de datos relacional simulada en cliente)
+  const [currentUser, setCurrentUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('workbench');
+  const [operationalDate, setOperationalDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+  // Estado operativo
+  const [tenantName, setTenantName] = useState(INITIAL_TENANT.name);
   const [users, setUsers] = useState(INITIAL_USERS);
   const [shifts, setShifts] = useState(INITIAL_SHIFTS);
   const [templates, setTemplates] = useState(INITIAL_TASK_TEMPLATES);
@@ -470,18 +481,260 @@ export default function App() {
   const [editingShift, setEditingShift] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
 
-  // Filtros de Informes y Supervisión
+  // Filtros de Informes
   const [reportFilterEmployee, setReportFilterEmployee] = useState('ALL');
   const [reportFilterShift, setReportFilterShift] = useState('ALL');
-  const [reportFilterPeriod, setReportFilterPeriod] = useState('ALL');
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
 
-  const addAuditLog = (action, entity, details, userOverride = null) => {
+  // Cargar todas las tablas del hotel desde PostgreSQL (Supabase)
+  const loadCloudData = async (authUser) => {
+    if (!supabase) return;
+    setIsSyncing(true);
+    try {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('*, tenants(name)')
+        .eq('id', authUser.id)
+        .single();
+
+      if (profileData) {
+        if (!profileData.active) {
+          showToast('Tu cuenta está desactivada. Contacta con Dirección.', 'error');
+          await supabase.auth.signOut();
+          setIsAuthenticated(false);
+          setAuthSession(null);
+          return;
+        }
+
+        const mappedUser = {
+          id: profileData.id,
+          tenantId: profileData.tenant_id,
+          name: profileData.full_name,
+          email: authUser.email,
+          role: profileData.role,
+          active: profileData.active,
+          avatar: profileData.full_name
+            .split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2),
+          department: profileData.department || 'Recepción'
+        };
+        setCurrentUser(mappedUser);
+        setIsAuthenticated(true);
+        if (profileData.tenants?.name) setTenantName(profileData.tenants.name);
+        setActiveTab(mappedUser.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
+      } else {
+        showToast('Usuario sin perfil asignado en tabla profiles.', 'error');
+        return;
+      }
+
+      const [
+        { data: dbUsers },
+        { data: dbShifts },
+        { data: dbTemplates },
+        { data: dbInstances },
+        { data: dbReports },
+        { data: dbLogs }
+      ] = await Promise.all([
+        supabase.from('profiles').select('*'),
+        supabase.from('shifts').select('*'),
+        supabase.from('task_templates').select('*'),
+        supabase.from('task_instances').select('*'),
+        supabase.from('shift_reports').select('*').order('closed_at', { ascending: false }),
+        supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100)
+      ]);
+
+      if (dbUsers?.length) {
+        setUsers(
+          dbUsers.map((u) => ({
+            id: u.id,
+            tenantId: u.tenant_id,
+            name: u.full_name,
+            email: u.email || '',
+            role: u.role,
+            active: u.active,
+            avatar: u.full_name.slice(0, 2).toUpperCase(),
+            department: u.department || 'Recepción'
+          }))
+        );
+      }
+
+      if (dbShifts?.length) {
+        setShifts(
+          dbShifts.map((s) => ({
+            id: s.id,
+            tenantId: s.tenant_id,
+            name: s.name,
+            code: s.name.charAt(0).toUpperCase(),
+            startTime: s.start_time.slice(0, 5),
+            endTime: s.end_time.slice(0, 5),
+            crossesMidnight: s.crosses_midnight,
+            assignedUserIds: s.assigned_user_ids || []
+          }))
+        );
+        setSelectedShiftToStart(dbShifts[0].id);
+      }
+
+      if (dbTemplates?.length) {
+        setTemplates(
+          dbTemplates.map((t) => ({
+            id: t.id,
+            tenantId: t.tenant_id,
+            title: t.title,
+            description: t.description || '',
+            category: t.category || 'Operativa',
+            frequency: t.frequency,
+            scheduleConfig: t.schedule_config || {},
+            shiftIds: t.shift_ids || [],
+            deadlineTime: t.deadline_time ? t.deadline_time.slice(0, 5) : '',
+            priority: t.priority || 'MEDIUM',
+            requiresAdminReview: t.requires_admin_review,
+            instructions: t.instructions || '',
+            active: t.active
+          }))
+        );
+      }
+
+      if (dbInstances) {
+        setTaskInstances(
+          dbInstances.map((i) => ({
+            id: i.id,
+            templateId: i.template_id,
+            tenantId: i.tenant_id,
+            title: i.title,
+            description: i.description || '',
+            category: i.category || 'Operativa',
+            frequency: i.frequency || 'DAILY',
+            priority: i.priority || 'MEDIUM',
+            deadlineTime: i.deadline_time ? i.deadline_time.slice(0, 5) : '',
+            requiresAdminReview: i.requires_admin_review || false,
+            originalDate: i.original_date,
+            originShiftId: i.origin_shift_id,
+            originShiftName: i.origin_shift_name || 'Turno Anterior',
+            originUserId: i.origin_user_id,
+            originUserName: i.origin_user_name || 'Recepción',
+            currentShiftId: i.current_shift_id,
+            currentUserId: i.current_user_id,
+            transferCount: i.transfer_count || 0,
+            status: i.status,
+            lastTransferReason: i.last_transfer_reason,
+            comments: i.comments || [],
+            completedAt: i.completed_at,
+            completedBy: i.completed_by
+          }))
+        );
+      }
+
+      if (dbReports) {
+        setShiftReports(
+          dbReports.map((r) => ({
+            id: r.id,
+            date: r.shift_date,
+            shiftId: r.shift_id,
+            shiftName: r.shift_name || 'Turno',
+            userId: r.user_id,
+            userName: r.user_name || 'Empleado',
+            startedAt: r.started_at,
+            closedAt: r.closed_at,
+            totalTasks: r.total_tasks,
+            completedCount: r.completed_count,
+            pendingTransferredCount: r.pending_transferred_count,
+            blockedCount: r.blocked_count || 0,
+            inheritedCount: r.inherited_count || 0,
+            complianceRate: r.compliance_rate,
+            generalNotes: r.general_notes,
+            taskSnapshots: r.task_snapshots || []
+          }))
+        );
+      }
+
+      if (dbLogs) {
+        setAuditLogs(
+          dbLogs.map((l) => ({
+            id: l.id,
+            timestamp: new Date(l.created_at).toLocaleString('es-ES'),
+            userId: l.user_id,
+            userName: l.user_name || 'Sistema',
+            action: l.action,
+            entity: l.entity,
+            details: l.details
+          }))
+        );
+      }
+    } catch (err) {
+      console.error('Error cargando datos de Supabase:', err);
+      showToast('Error al sincronizar con la nube.', 'error');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Inicio de sesión real con correo y contraseña (Supabase Auth)
+  const handleCloudLogin = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setAuthLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: authEmail.trim(),
+      password: authPassword
+    });
+    setAuthLoading(false);
+    if (error) {
+      showToast('Credenciales incorrectas o usuario no autorizado.', 'error');
+    } else if (data?.session?.user) {
+      setAuthSession(data.session);
+      setAuthPassword('');
+      await loadCloudData(data.session.user);
+      showToast('Acceso autorizado.', 'success');
+    }
+  };
+
+  // Inicio de sesión local por usuario y PIN (cuando no hay variables de nube)
+  const handleLocalLogin = (e) => {
+    e.preventDefault();
+    const userObj = users.find((u) => u.id === selectedLocalUserId);
+    if (!userObj) return;
+    if (!userObj.active) {
+      showToast('Este usuario está desactivado.', 'error');
+      return;
+    }
+    if (localPin !== userObj.pin) {
+      showToast('PIN incorrecto. Verifica tu código de acceso.', 'error');
+      return;
+    }
+    setCurrentUser(userObj);
+    setIsAuthenticated(true);
+    setLocalPin('');
+    setActiveTab(userObj.role === 'ADMIN' ? 'admin_dashboard' : 'workbench');
+    addAuditLog('USER_LOGIN', userObj.name, 'Inicio de sesión en terminal de recepción.', userObj);
+    showToast(`Bienvenido/a, ${userObj.name}`, 'success');
+  };
+
+  // Cerrar sesión / Bloquear terminal para el siguiente empleado
+  const handleLogout = async () => {
+    if (activeShiftSession) {
+      showToast('Tienes un turno abierto. Realiza el cierre de turno antes de salir.', 'error');
+      return;
+    }
+    if (isCloudConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthSession(null);
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+    setAuthPassword('');
+    setLocalPin('');
+  };
+
+  const addAuditLog = async (action, entity, details, userOverride = null) => {
     const actor = userOverride || currentUser;
+    if (!actor) return;
     const now = new Date();
     const timeStr = `${operationalDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const newLog = {
@@ -495,40 +748,26 @@ export default function App() {
       details
     };
     setAuditLogs((prev) => [newLog, ...prev]);
+
+    if (isCloudConfigured && supabase && authSession) {
+      await supabase.from('audit_logs').insert({
+        tenant_id: actor.tenantId || INITIAL_TENANT.id,
+        user_id: actor.id,
+        user_name: actor.name,
+        action,
+        entity,
+        details
+      });
+    }
   };
 
-  // Cambio rápido de perfil (Simulador de acceso multi-rol para pruebas de validación)
-  const handleSwitchUser = (userId) => {
-    const target = users.find((u) => u.id === userId);
-    if (!target || !target.active) {
-      showToast('Esta cuenta de usuario está desactivada.', 'error');
-      return;
-    }
-    setCurrentUser(target);
-    setActiveShiftSession(null);
-    if (target.role === 'ADMIN') {
-      setActiveTab('admin_dashboard');
-    } else {
-      setActiveTab('workbench');
-      const userShift = shifts.find((s) => s.assignedUserIds.includes(target.id));
-      if (userShift) setSelectedShiftToStart(userShift.id);
-    }
-    showToast(`Sesión iniciada como ${target.name} (${target.role === 'ADMIN' ? 'Dirección' : 'Recepción'})`, 'info');
-  };
-
-  // ============================================================================
-  // 4. MOTOR DE INICIO DE TURNO Y CONTINUIDAD AUTOMÁTICA (MÓDULOS C Y D)
-  // ============================================================================
-
-  const handleStartShift = () => {
+  const handleStartShift = async () => {
     const shiftObj = shifts.find((s) => s.id === selectedShiftToStart);
     if (!shiftObj) return;
 
     const now = new Date();
     const startTimeStr = `${operationalDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-    // 1. Identificar tareas pendientes heredadas de turnos anteriores (SIN DUPLICAR - Regla 5)
-    // Todas las tareas activas no completadas que están esperando en cola operativa se asignan al turno que arranca
     const updatedInstances = taskInstances.map((inst) => {
       if (inst.status !== 'COMPLETED') {
         return {
@@ -540,7 +779,6 @@ export default function App() {
       return inst;
     });
 
-    // 2. Generar tareas periódicas correspondientes a este turno y fecha (Reglas 3 y 12)
     const existingKeys = new Set(
       updatedInstances
         .filter((i) => i.originalDate === operationalDate && i.originShiftId === shiftObj.id)
@@ -556,9 +794,9 @@ export default function App() {
         !existingKeys.has(tpl.id)
       ) {
         newlyGenerated.push({
-          id: `inst-${Date.now()}-${tpl.id}-${Math.random().toString(36).substr(2, 4)}`,
+          id: crypto.randomUUID(),
           templateId: tpl.id,
-          tenantId: INITIAL_TENANT.id,
+          tenantId: currentUser.tenantId || INITIAL_TENANT.id,
           title: tpl.title,
           description: tpl.description,
           category: tpl.category,
@@ -584,6 +822,45 @@ export default function App() {
 
     const finalInstances = [...updatedInstances, ...newlyGenerated];
     setTaskInstances(finalInstances);
+
+    if (isCloudConfigured && supabase && authSession) {
+      if (newlyGenerated.length > 0) {
+        await supabase.from('task_instances').insert(
+          newlyGenerated.map((n) => ({
+            id: n.id,
+            template_id: n.templateId,
+            tenant_id: n.tenantId,
+            title: n.title,
+            description: n.description,
+            category: n.category,
+            frequency: n.frequency,
+            priority: n.priority,
+            deadline_time: n.deadlineTime || null,
+            requires_admin_review: n.requiresAdminReview,
+            original_date: n.originalDate,
+            origin_shift_id: n.originShiftId,
+            origin_shift_name: n.originShiftName,
+            origin_user_id: n.originUserId,
+            origin_user_name: n.originUserName,
+            current_shift_id: n.currentShiftId,
+            current_user_id: n.currentUserId,
+            transfer_count: 0,
+            status: 'PENDING',
+            comments: []
+          }))
+        );
+      }
+
+      const inheritedIds = updatedInstances
+        .filter((i) => i.status !== 'COMPLETED')
+        .map((i) => i.id);
+      if (inheritedIds.length > 0) {
+        await supabase
+          .from('task_instances')
+          .update({ current_shift_id: shiftObj.id, current_user_id: currentUser.id })
+          .in('id', inheritedIds);
+      }
+    }
 
     const session = {
       id: `sess-${Date.now()}`,
@@ -615,7 +892,6 @@ export default function App() {
     );
   };
 
-  // Tareas visibles para el recepcionista en su turno activo (Regla 2)
   const myShiftTasks = useMemo(() => {
     if (!activeShiftSession) return [];
     return taskInstances.filter(
@@ -625,16 +901,16 @@ export default function App() {
     );
   }, [taskInstances, activeShiftSession]);
 
-  // Actualizar estado o añadir comentario a una tarea
-  const handleUpdateTaskStatus = (taskId, newStatus, commentText = '', blockReason = '') => {
+  const handleUpdateTaskStatus = async (taskId, newStatus, commentText = '', blockReason = '') => {
     const now = new Date();
     const timeStr = `${operationalDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    let updatedTaskRecord = null;
 
     setTaskInstances((prev) =>
       prev.map((task) => {
         if (task.id !== taskId) return task;
 
-        // Si requiere validación de dirección y el recepcionista la marca como completada, pasa a PENDING_REVIEW
         let effectiveStatus = newStatus;
         if (newStatus === 'COMPLETED' && task.requiresAdminReview && currentUser.role !== 'ADMIN') {
           effectiveStatus = 'PENDING_REVIEW';
@@ -659,7 +935,7 @@ export default function App() {
           `Estado cambiado de ${task.status} a ${effectiveStatus}. ${commentText ? 'Nota: ' + commentText : ''}`
         );
 
-        return {
+        updatedTaskRecord = {
           ...task,
           status: effectiveStatus,
           completedInSessionId:
@@ -676,38 +952,31 @@ export default function App() {
               : null,
           comments: newComments
         };
+
+        return updatedTaskRecord;
       })
     );
+
+    if (isCloudConfigured && supabase && authSession && updatedTaskRecord) {
+      await supabase
+        .from('task_instances')
+        .update({
+          status: updatedTaskRecord.status,
+          comments: updatedTaskRecord.comments,
+          completed_at: updatedTaskRecord.completedAt ? new Date().toISOString() : null,
+          completed_by: updatedTaskRecord.completedBy
+        })
+        .eq('id', taskId);
+    }
 
     showToast('Estado de tarea actualizado y registrado en historial.', 'success');
   };
 
-  // ============================================================================
-  // 5. CIERRE DE TURNO OBLIGATORIO Y TRANSFERENCIA DE PENDIENTES (MÓDULO E)
-  // ============================================================================
-
-  const openCloseShiftModal = () => {
-    const uncompleted = myShiftTasks.filter(
-      (t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW'
-    );
-    const initialJust = {};
-    uncompleted.forEach((t) => {
-      initialJust[t.id] = {
-        reason: t.lastTransferReason || 'Falta de tiempo',
-        note: ''
-      };
-    });
-    setCloseShiftJustifications(initialJust);
-    setCloseShiftGeneralNotes('');
-    setIsClosingShiftModal(true);
-  };
-
-  const handleConfirmCloseShift = () => {
+  const handleConfirmCloseShift = async () => {
     const uncompleted = myShiftTasks.filter(
       (t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW'
     );
 
-    // Validar que todas las tareas no completadas tienen motivo justificado (Regla 7)
     for (const task of uncompleted) {
       const just = closeShiftJustifications[task.id];
       if (!just || !just.reason) {
@@ -719,11 +988,11 @@ export default function App() {
     const now = new Date();
     const closedAtStr = `${operationalDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-    // Determinar el siguiente turno lógico para transferir las pendientes
     const currentShiftIndex = shifts.findIndex((s) => s.id === activeShiftSession.shiftId);
     const nextShift = shifts[(currentShiftIndex + 1) % shifts.length];
 
-    // Actualizar tareas: las no completadas incrementan transferCount y conservan toda su trazabilidad
+    const transferredUpdates = [];
+
     setTaskInstances((prev) =>
       prev.map((task) => {
         const isInCurrentSession = myShiftTasks.some((m) => m.id === task.id);
@@ -747,19 +1016,36 @@ export default function App() {
           }
         ];
 
-        return {
+        const updatedObj = {
           ...task,
           currentShiftId: nextShift.id,
-          currentUserId: null, // Queda en espera de que el siguiente recepcionista inicie turno
+          currentUserId: null,
           transferCount: task.transferCount + 1,
           lastTransferReason: just.reason,
           status: task.status === 'BLOCKED' ? 'BLOCKED' : 'PENDING',
           comments: updatedComments
         };
+        transferredUpdates.push(updatedObj);
+        return updatedObj;
       })
     );
 
-    // Generar Informe Inmutable de Cierre de Turno (Regla 8)
+    if (isCloudConfigured && supabase && authSession) {
+      for (const tr of transferredUpdates) {
+        await supabase
+          .from('task_instances')
+          .update({
+            current_shift_id: tr.currentShiftId,
+            current_user_id: null,
+            transfer_count: tr.transferCount,
+            last_transfer_reason: tr.lastTransferReason,
+            status: tr.status,
+            comments: tr.comments
+          })
+          .eq('id', tr.id);
+      }
+    }
+
     const completedCount = myShiftTasks.filter(
       (t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW'
     ).length;
@@ -769,7 +1055,7 @@ export default function App() {
     const complianceRate = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 100;
 
     const newReport = {
-      id: `rep-${Date.now()}`,
+      id: crypto.randomUUID(),
       date: activeShiftSession.date,
       shiftId: activeShiftSession.shiftId,
       shiftName: activeShiftSession.shiftName,
@@ -795,13 +1081,34 @@ export default function App() {
 
     setShiftReports((prev) => [newReport, ...prev]);
 
+    if (isCloudConfigured && supabase && authSession) {
+      await supabase.from('shift_reports').insert({
+        id: newReport.id,
+        tenant_id: currentUser.tenantId || INITIAL_TENANT.id,
+        shift_date: newReport.date,
+        shift_id: newReport.shiftId,
+        shift_name: newReport.shiftName,
+        user_id: newReport.userId,
+        user_name: newReport.userName,
+        started_at: new Date().toISOString(),
+        closed_at: new Date().toISOString(),
+        total_tasks: newReport.totalTasks,
+        completed_count: newReport.completedCount,
+        pending_transferred_count: newReport.pendingTransferredCount,
+        blocked_count: newReport.blockedCount,
+        inherited_count: newReport.inheritedCount,
+        compliance_rate: newReport.complianceRate,
+        general_notes: newReport.generalNotes,
+        task_snapshots: newReport.taskSnapshots
+      });
+    }
+
     addAuditLog(
       'SHIFT_CLOSED',
       `${activeShiftSession.shiftName} (${activeShiftSession.date})`,
       `Cierre confirmado. Completadas: ${completedCount}/${totalTasks} (${complianceRate}%). Transferidas: ${uncompleted.length} hacia ${nextShift.name}.`
     );
 
-    // Si cerró el turno de noche, sugerir avance de fecha operativa
     if (activeShiftSession.crossesMidnight) {
       const d = new Date(operationalDate + 'T12:00:00');
       d.setDate(d.getDate() + 1);
@@ -816,10 +1123,10 @@ export default function App() {
   };
 
   // ============================================================================
-  // 6. ACCIONES DE ADMINISTRACIÓN (MÓDULOS A, B, F, G)
+  // 6. ACCIONES DE ADMINISTRACIÓN
   // ============================================================================
 
-  const handleSaveTemplate = (e) => {
+  const handleSaveTemplate = async (e) => {
     e.preventDefault();
     if (!editingTemplate.title.trim()) return;
 
@@ -827,22 +1134,55 @@ export default function App() {
       setTemplates((prev) =>
         prev.map((t) => (t.id === editingTemplate.id ? editingTemplate : t))
       );
+      if (isCloudConfigured && supabase && authSession) {
+        await supabase
+          .from('task_templates')
+          .update({
+            title: editingTemplate.title,
+            description: editingTemplate.description,
+            category: editingTemplate.category,
+            frequency: editingTemplate.frequency,
+            schedule_config: editingTemplate.scheduleConfig,
+            shift_ids: editingTemplate.shiftIds,
+            deadline_time: editingTemplate.deadlineTime || null,
+            priority: editingTemplate.priority,
+            requires_admin_review: editingTemplate.requiresAdminReview,
+            active: editingTemplate.active
+          })
+          .eq('id', editingTemplate.id);
+      }
       addAuditLog('TEMPLATE_UPDATED', editingTemplate.title, 'Tarea maestra modificada por Dirección.');
       showToast('Tarea maestra actualizada.', 'success');
     } else {
       const created = {
         ...editingTemplate,
-        id: `tpl-${Date.now()}`,
-        tenantId: INITIAL_TENANT.id
+        id: crypto.randomUUID(),
+        tenantId: currentUser.tenantId || INITIAL_TENANT.id
       };
       setTemplates((prev) => [created, ...prev]);
+      if (isCloudConfigured && supabase && authSession) {
+        await supabase.from('task_templates').insert({
+          id: created.id,
+          tenant_id: created.tenantId,
+          title: created.title,
+          description: created.description,
+          category: created.category,
+          frequency: created.frequency,
+          schedule_config: created.scheduleConfig,
+          shift_ids: created.shiftIds,
+          deadline_time: created.deadlineTime || null,
+          priority: created.priority,
+          requires_admin_review: created.requiresAdminReview,
+          active: created.active
+        });
+      }
       addAuditLog('TEMPLATE_CREATED', created.title, `Nueva tarea ${created.frequency} creada por Dirección.`);
       showToast('Nueva tarea maestra creada.', 'success');
     }
     setEditingTemplate(null);
   };
 
-  const handleSaveShift = (e) => {
+  const handleSaveShift = async (e) => {
     e.preventDefault();
     const dur = calculateShiftDuration(editingShift.startTime, editingShift.endTime);
     const shiftPayload = {
@@ -852,25 +1192,59 @@ export default function App() {
 
     if (shiftPayload.id) {
       setShifts((prev) => prev.map((s) => (s.id === shiftPayload.id ? shiftPayload : s)));
+      if (isCloudConfigured && supabase && authSession) {
+        await supabase
+          .from('shifts')
+          .update({
+            name: shiftPayload.name,
+            start_time: shiftPayload.startTime,
+            end_time: shiftPayload.endTime,
+            crosses_midnight: shiftPayload.crossesMidnight,
+            assigned_user_ids: shiftPayload.assignedUserIds
+          })
+          .eq('id', shiftPayload.id);
+      }
       addAuditLog('SHIFT_CONFIG_UPDATED', shiftPayload.name, `Horario actualizado: ${shiftPayload.startTime} - ${shiftPayload.endTime}`);
       showToast('Configuración de turno actualizada.', 'success');
     } else {
       const created = {
         ...shiftPayload,
-        id: `shift-${Date.now()}`,
-        tenantId: INITIAL_TENANT.id
+        id: crypto.randomUUID(),
+        tenantId: currentUser.tenantId || INITIAL_TENANT.id
       };
       setShifts((prev) => [...prev, created]);
+      if (isCloudConfigured && supabase && authSession) {
+        await supabase.from('shifts').insert({
+          id: created.id,
+          tenant_id: created.tenantId,
+          name: created.name,
+          start_time: created.startTime,
+          end_time: created.endTime,
+          crosses_midnight: created.crossesMidnight,
+          assigned_user_ids: created.assignedUserIds
+        });
+      }
       addAuditLog('SHIFT_CONFIG_CREATED', created.name, `Nuevo turno creado: ${created.startTime} - ${created.endTime}`);
       showToast('Nuevo turno creado.', 'success');
     }
     setEditingShift(null);
   };
 
-  const handleSaveUser = (e) => {
+  const handleSaveUser = async (e) => {
     e.preventDefault();
     if (editingUser.id) {
       setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? editingUser : u)));
+      if (isCloudConfigured && supabase && authSession) {
+        await supabase
+          .from('profiles')
+          .update({
+            full_name: editingUser.name,
+            role: editingUser.role,
+            department: editingUser.department,
+            active: editingUser.active
+          })
+          .eq('id', editingUser.id);
+      }
       addAuditLog('USER_UPDATED', editingUser.name, `Datos o permisos actualizados (Rol: ${editingUser.role}, Activo: ${editingUser.active}).`);
       showToast('Usuario actualizado correctamente.', 'success');
     } else {
@@ -884,6 +1258,7 @@ export default function App() {
         ...editingUser,
         id: `u-${Date.now()}`,
         tenantId: INITIAL_TENANT.id,
+        pin: editingUser.pin || '0000',
         avatar: initials || 'US',
         lastLogin: 'Nunca'
       };
@@ -894,7 +1269,7 @@ export default function App() {
     setEditingUser(null);
   };
 
-  const handleApproveAdminReview = (taskId) => {
+  const handleApproveAdminReview = async (taskId) => {
     setTaskInstances((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
@@ -917,10 +1292,15 @@ export default function App() {
         };
       })
     );
+    if (isCloudConfigured && supabase && authSession) {
+      await supabase
+        .from('task_instances')
+        .update({ status: 'COMPLETED' })
+        .eq('id', taskId);
+    }
     showToast('Tarea validada y marcada como Completada.', 'success');
   };
 
-  // Exportación CSV compatible con Excel
   const handleExportCSV = () => {
     const headers = ['Fecha', 'Turno', 'Empleado', 'Total Tareas', 'Completadas', 'Transferidas', 'Bloqueadas', '% Cumplimiento'];
     const rows = shiftReports.map((r) => [
@@ -946,73 +1326,141 @@ export default function App() {
   };
 
   // ============================================================================
-  // 7. COMPONENTES AUXILIARES DE UI (BADGES, ESTADOS, PRIORIDADES)
+  // 8. PANTALLA OBLIGATORIA DE AUTENTICACIÓN AL ENTRAR
   // ============================================================================
-
-  const getPriorityBadge = (priority) => {
-    const map = {
-      URGENT: { label: 'Urgente', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
-      HIGH: { label: 'Alta', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-      MEDIUM: { label: 'Media', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-      LOW: { label: 'Baja', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
-    };
-    const item = map[priority] || map.MEDIUM;
+  if (!isAuthenticated || !currentUser) {
     return (
-      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${item.cls}`}>
-        {item.label}
-      </span>
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 font-sans">
+        {/* Toast en pantalla de login */}
+        {toast && (
+          <div
+            className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border ${
+              toast.type === 'error'
+                ? 'bg-rose-900 text-white border-rose-700'
+                : 'bg-emerald-900 text-white border-emerald-700'
+            }`}
+          >
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span className="text-sm font-medium">{toast.message}</span>
+          </div>
+        )}
+
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
+              <Building2 className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-white">
+                HotelOps <span className="text-amber-400 font-normal">FrontDesk</span>
+              </h1>
+              <p className="text-xs text-slate-400">
+                Identificación obligatoria del personal
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-3.5 flex items-center gap-3">
+            <Lock className="w-5 h-5 text-amber-400 shrink-0" />
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Para garantizar la trazabilidad de turnos y auditoría, inicia sesión con tu cuenta personal antes de operar.
+            </p>
+          </div>
+
+          {isCloudConfigured ? (
+            <form onSubmit={handleCloudLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Correo electrónico del usuario
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoFocus
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="usuario@tuhotel.com"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Contraseña
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <LogIn className="w-4 h-4" />
+                {authLoading ? 'Verificando credenciales...' : 'Iniciar Sesión'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLocalLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Selecciona tu usuario
+                </label>
+                <select
+                  value={selectedLocalUserId}
+                  onChange={(e) => setSelectedLocalUserId(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
+                >
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} — {u.role === 'ADMIN' ? 'Dirección' : 'Recepción'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Código PIN de acceso
+                </label>
+                <input
+                  type="password"
+                  required
+                  maxLength={6}
+                  value={localPin}
+                  onChange={(e) => setLocalPin(e.target.value)}
+                  placeholder="Introduce tu PIN (ej: 1234 o 1111)"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm tracking-widest focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                Entrar al Sistema
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
     );
-  };
-
-  const getStatusBadge = (status) => {
-    const map = {
-      PENDING: { label: 'Pendiente', cls: 'bg-slate-100 text-slate-700 border-slate-300', icon: Clock },
-      IN_PROGRESS: { label: 'En curso', cls: 'bg-blue-100 text-blue-800 border-blue-200', icon: RefreshCw },
-      COMPLETED: { label: 'Completada', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: CheckCircle2 },
-      BLOCKED: { label: 'Bloqueada', cls: 'bg-rose-100 text-rose-800 border-rose-200', icon: AlertTriangle },
-      PENDING_REVIEW: { label: 'Pendiente Revisión', cls: 'bg-purple-100 text-purple-800 border-purple-200', icon: ShieldCheck }
-    };
-    const item = map[status] || map.PENDING;
-    const Icon = item.icon;
-    return (
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full border ${item.cls}`}>
-        <Icon className="w-3.5 h-3.5" />
-        {item.label}
-      </span>
-    );
-  };
-
-  const getFrequencyLabel = (freq) => {
-    const map = {
-      DAILY: 'Diaria',
-      WEEKLY: 'Semanal',
-      BIWEEKLY: 'Quincenal',
-      ANNUAL: 'Anual'
-    };
-    return map[freq] || freq;
-  };
-
-  // Estadísticas globales para Dirección
-  const globalStats = useMemo(() => {
-    const activePending = taskInstances.filter((t) => t.status !== 'COMPLETED');
-    const inheritedActive = activePending.filter((t) => t.transferCount > 0);
-    const pendingReview = taskInstances.filter((t) => t.status === 'PENDING_REVIEW');
-    const avgCompliance =
-      shiftReports.length > 0
-        ? Math.round(shiftReports.reduce((acc, r) => acc + r.complianceRate, 0) / shiftReports.length)
-        : 100;
-
-    return {
-      activePendingCount: activePending.length,
-      inheritedActiveCount: inheritedActive.length,
-      pendingReviewCount: pendingReview.length,
-      avgCompliance
-    };
-  }, [taskInstances, shiftReports]);
+  }
 
   // ============================================================================
-  // 8. RENDERIZADO PRINCIPAL DE LA INTERFAZ
+  // 9. INTERFAZ PRINCIPAL TRAS AUTENTICACIÓN
   // ============================================================================
+
+  const kpiPendingReviewCount = taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length;
+  const kpiActivePendingCount = taskInstances.filter((t) => t.status !== 'COMPLETED').length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
@@ -1036,10 +1484,9 @@ export default function App() {
         </div>
       )}
 
-      {/* BARRA SUPERIOR OPERATIVA Y SELECTOR DE SESIÓN */}
+      {/* BARRA SUPERIOR OPERATIVA */}
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Identidad del Hotel y SaaS */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
               <Building2 className="w-6 h-6" />
@@ -1050,8 +1497,17 @@ export default function App() {
                   HotelOps <span className="text-amber-400 font-normal">FrontDesk</span>
                 </span>
                 <span className="hidden md:inline-block text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                  {INITIAL_TENANT.name}
+                  {tenantName}
                 </span>
+                {isCloudConfigured ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <Cloud className="w-3 h-3" /> {isSyncing ? 'Sincronizando...' : 'Nube Activa'}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <CloudOff className="w-3 h-3" /> Modo Local
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400 hidden sm:block">
                 Fecha Operativa: <strong className="text-slate-200">{operationalDate}</strong> • Continuidad entre turnos activa
@@ -1059,7 +1515,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Control de Fecha Operativa + Selector de Usuario (Control de Roles RBAC) */}
           <div className="flex items-center gap-2 sm:gap-4">
             <div className="hidden lg:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
               <Calendar className="w-4 h-4 text-amber-400" />
@@ -1072,7 +1527,8 @@ export default function App() {
               />
             </div>
 
-            <div className="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            {/* Perfil Autenticado + Botón de Salir/Cambiar Usuario */}
+            <div className="flex items-center gap-3 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
               <div
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
                   currentUser.role === 'ADMIN'
@@ -1082,62 +1538,59 @@ export default function App() {
               >
                 {currentUser.avatar}
               </div>
-              <div className="flex flex-col">
-                <select
-                  aria-label="Cambiar usuario activo"
-                  value={currentUser.id}
-                  onChange={(e) => handleSwitchUser(e.target.value)}
-                  className="bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer pr-1"
-                >
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id} className="bg-slate-900 text-white">
-                      {u.name} ({u.role === 'ADMIN' ? 'Dirección' : 'Recepción'}) {!u.active ? '[Inactivo]' : ''}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-[10px] text-slate-400 leading-none">
-                  {currentUser.role === 'ADMIN' ? 'Acceso Total Administrador' : 'Panel Operativo Recepción'}
-                </span>
+              <div className="hidden sm:block">
+                <div className="text-xs font-bold text-white">{currentUser.name}</div>
+                <div className="text-[10px] text-slate-400">
+                  {currentUser.role === 'ADMIN' ? 'Dirección / Admin' : 'Recepción'}
+                </div>
               </div>
+              <button
+                onClick={handleLogout}
+                title="Cerrar sesión / Cambiar de usuario"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Salir</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* NAVEGACIÓN SECUNDARIA BASADA EN ROLES (RBAC ESTRICTO - Regla 1 y 9) */}
-        <div className="bg-slate-800/70 border-t border-slate-800">
+        {/* NAVEGACIÓN PRINCIPAL SEGÚN ROL (RBAC) */}
+        <div className="bg-slate-800/60 border-t border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto py-1.5">
             {currentUser.role === 'RECEPTIONIST' ? (
               <>
                 <button
                   onClick={() => setActiveTab('workbench')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'workbench'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <ClipboardList className="w-4 h-4" />
-                  Mi Turno y Tareas
+                  Mi Turno Operativo
                 </button>
                 <button
-                  onClick={() => setActiveTab('shift_history_rec')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'shift_history_rec'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                  onClick={() => setActiveTab('my_reports')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'my_reports'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  Mis Cierres Anteriores
+                  Actas de Cierre ({shiftReports.length})
                 </button>
               </>
             ) : (
               <>
                 <button
                   onClick={() => setActiveTab('admin_dashboard')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === 'admin_dashboard'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
@@ -1145,21 +1598,21 @@ export default function App() {
                   Supervisión General
                 </button>
                 <button
-                  onClick={() => setActiveTab('tasks_master')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'tasks_master'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                  onClick={() => setActiveTab('admin_tasks')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'admin_tasks'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <CheckSquare className="w-4 h-4" />
-                  Catálogo de Tareas
+                  Tareas Maestras ({templates.length})
                 </button>
                 <button
-                  onClick={() => setActiveTab('shifts_admin')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'shifts_admin'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                  onClick={() => setActiveTab('admin_shifts')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'admin_shifts'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
@@ -1167,37 +1620,26 @@ export default function App() {
                   Turnos y Horarios
                 </button>
                 <button
-                  onClick={() => setActiveTab('users_admin')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'users_admin'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                  onClick={() => setActiveTab('admin_users')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'admin_users'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <Users className="w-4 h-4" />
-                  Equipo y Permisos
+                  Usuarios y Roles
                 </button>
                 <button
-                  onClick={() => setActiveTab('reports')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'reports'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
+                  onClick={() => setActiveTab('admin_reports')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === 'admin_reports'
+                      ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  Informes de Cierre
-                </button>
-                <button
-                  onClick={() => setActiveTab('audit')}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeTab === 'audit'
-                      ? 'bg-amber-500 text-slate-950 font-semibold'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  <History className="w-4 h-4" />
-                  Auditoría y Trazabilidad
+                  Informes y Auditoría
                 </button>
               </>
             )}
@@ -1207,240 +1649,206 @@ export default function App() {
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* ====================================================================
-            VISTA 1: PANEL DEL RECEPCIONISTA (MÓDULOS C, D Y E)
-           ==================================================================== */}
+        {/* ==================================================================== */}
+        {/* VISTA RECEPCIONISTA: MESA DE TRABAJO Y CONTINUIDAD ENTRE TURNOS       */}
+        {/* ==================================================================== */}
         {currentUser.role === 'RECEPTIONIST' && activeTab === 'workbench' && (
           <div className="space-y-6">
             {!activeShiftSession ? (
-              /* PANTALLA DE INICIO DE TURNO */
-              <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 mt-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                     <Play className="w-6 h-6" />
                   </div>
                   <div>
-                    <h1 className="text-xl font-bold text-slate-900">
-                      Hola, {currentUser.name}
-                    </h1>
-                    <p className="text-sm text-slate-500">
-                      Inicia tu jornada operativa para recibir tus tareas y los pendientes del turno anterior.
+                    <h2 className="text-xl font-bold text-slate-900">
+                      Hola, {currentUser.name} — Iniciar Turno de Recepción
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Al iniciar tu jornada, el sistema cargará automáticamente las tareas programadas para tu turno y heredará las tareas pendientes del turno anterior sin duplicar registros.
                     </p>
                   </div>
                 </div>
 
-                {/* Alerta de tareas pendientes esperando relevo */}
-                {taskInstances.filter((t) => t.status !== 'COMPLETED').length > 0 && (
-                  <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                {/* Aviso de tareas pendientes esperando relevo */}
+                {kpiActivePendingCount > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
                     <ArrowRightLeft className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                    <div className="text-sm">
-                      <p className="font-semibold text-amber-900">
-                        Hay {taskInstances.filter((t) => t.status !== 'COMPLETED').length} tareas pendientes de relevo
+                    <div className="text-xs text-amber-900">
+                      <p className="font-bold">
+                        Hay {kpiActivePendingCount} tarea(s) pendiente(s) de turnos anteriores esperando relevo:
                       </p>
-                      <p className="text-amber-800 mt-0.5">
-                        Al iniciar tu turno se incorporarán automáticamente a tu hoja de trabajo conservando su historial y prioridad.
-                      </p>
+                      <ul className="mt-1.5 space-y-1 list-disc list-inside text-amber-800">
+                        {taskInstances
+                          .filter((t) => t.status !== 'COMPLETED')
+                          .map((t) => (
+                            <li key={t.id}>
+                              <strong>{t.title}</strong> (Origen: {t.originShiftName} • Traspasos: {t.transferCount})
+                            </li>
+                          ))}
+                      </ul>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-4">
-                  <label className="block text-sm font-semibold text-slate-700">
-                    Selecciona el turno que vas a cubrir ({operationalDate}):
+                <div className="space-y-3">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Selecciona el turno que vas a cubrir ({operationalDate})
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {shifts.map((shift) => {
-                      const isSelected = selectedShiftToStart === shift.id;
-                      const dur = calculateShiftDuration(shift.startTime, shift.endTime);
+                    {shifts.map((s) => {
+                      const dur = calculateShiftDuration(s.startTime, s.endTime);
+                      const isSelected = selectedShiftToStart === s.id;
                       return (
                         <button
-                          key={shift.id}
+                          key={s.id}
                           type="button"
-                          onClick={() => setSelectedShiftToStart(shift.id)}
-                          className={`p-4 rounded-xl border text-left transition-all ${
+                          onClick={() => setSelectedShiftToStart(s.id)}
+                          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
                               ? 'border-slate-900 bg-slate-900 text-white shadow-md'
-                              : 'border-slate-200 bg-slate-50 hover:bg-white text-slate-800'
+                              : 'border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-900'
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-sm">{shift.name}</span>
-                            {shift.crossesMidnight && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                                +1 día
-                              </span>
-                            )}
+                          <div className="font-bold text-sm">{s.name}</div>
+                          <div className={`text-xs mt-1 ${isSelected ? 'text-amber-300' : 'text-slate-600'}`}>
+                            {s.startTime} - {s.endTime} ({dur.formatted})
                           </div>
-                          <p className={`text-xs ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
-                            {shift.startTime} - {shift.endTime} ({dur.formatted})
-                          </p>
+                          {s.crossesMidnight && (
+                            <span
+                              className={`inline-block mt-2 text-[10px] px-2 py-0.5 rounded font-semibold ${
+                                isSelected ? 'bg-indigo-500/30 text-indigo-200' : 'bg-indigo-100 text-indigo-700'
+                              }`}
+                            >
+                              Cruza medianoche
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
-
-                  <button
-                    onClick={handleStartShift}
-                    className="w-full mt-4 py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Play className="w-5 h-5 fill-current" />
-                    Iniciar Turno y Cargar Hoja de Trabajo
-                  </button>
                 </div>
+
+                <button
+                  onClick={handleStartShift}
+                  className="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  Iniciar Turno y Cargar Hoja de Trabajo
+                </button>
               </div>
             ) : (
-              /* PANEL ACTIVO DEL RECEPCIONISTA */
+              /* PANEL CON TURNO ACTIVO */
               <div className="space-y-6">
-                {/* Cabecera de Turno Activo y Acción Rápida de Cierre */}
+                {/* Cabecera del Turno Activo y Botón de Cierre Obligatorio */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        TURNO EN CURSO
-                      </span>
-                      <h1 className="text-xl font-bold text-slate-900">
-                        {activeShiftSession.shiftName}
-                      </h1>
-                      <span className="text-sm text-slate-500">
-                        ({activeShiftSession.startTime} - {activeShiftSession.endTime}
-                        {activeShiftSession.crossesMidnight ? ' • Cruza medianoche' : ''})
-                      </span>
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Clock className="w-6 h-6" />
                     </div>
-                    <p className="text-sm text-slate-500 mt-1">
-                      Recepcionista: <strong className="text-slate-700">{activeShiftSession.userName}</strong> • Iniciado a las {activeShiftSession.startedAt}
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                          Turno Activo
+                        </span>
+                        <h2 className="text-lg font-bold text-slate-900">
+                          {activeShiftSession.shiftName}
+                        </h2>
+                        <span className="text-xs text-slate-500">
+                          ({activeShiftSession.startTime} - {activeShiftSession.endTime})
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Responsable: <strong>{activeShiftSession.userName}</strong> • Iniciado: {activeShiftSession.startedAt}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="text-right hidden sm:block mr-2">
+                    <div className="text-right hidden sm:block">
                       <div className="text-xs text-slate-500">Progreso del turno</div>
-                      <div className="text-lg font-bold text-slate-900">
-                        {
-                          myShiftTasks.filter(
-                            (t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW'
-                          ).length
-                        }{' '}
-                        / {myShiftTasks.length} completadas
+                      <div className="text-sm font-bold text-slate-900">
+                        {myShiftTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW').length} / {myShiftTasks.length} completadas
                       </div>
                     </div>
                     <button
-                      onClick={openCloseShiftModal}
-                      className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+                      onClick={() => {
+                        setCloseShiftJustifications({});
+                        setCloseShiftGeneralNotes('');
+                        setIsClosingShiftModal(true);
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
                     >
-                      <LogOut className="w-4 h-4 text-amber-400" />
-                      Cerrar Turno y Relevar
+                      <CheckSquare className="w-4 h-4 text-amber-400" />
+                      Realizar Cierre de Turno
                     </button>
                   </div>
                 </div>
 
-                {/* Resumen de Indicadores Rápidos */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white p-4 rounded-xl border border-slate-200">
-                    <div className="text-xs font-medium text-slate-500">Total Asignadas</div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">{myShiftTasks.length}</div>
-                  </div>
-                  <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200">
-                    <div className="text-xs font-semibold text-amber-800 flex items-center gap-1">
-                      <ArrowRightLeft className="w-3.5 h-3.5" /> Heredadas Turno Anterior
-                    </div>
-                    <div className="text-2xl font-bold text-amber-900 mt-1">
-                      {myShiftTasks.filter((t) => t.transferCount > 0).length}
-                    </div>
-                  </div>
-                  <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
-                    <div className="text-xs font-semibold text-emerald-800">Completadas / En Revisión</div>
-                    <div className="text-2xl font-bold text-emerald-900 mt-1">
-                      {
-                        myShiftTasks.filter(
-                          (t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW'
-                        ).length
-                      }
-                    </div>
-                  </div>
-                  <div className="bg-rose-50/70 p-4 rounded-xl border border-rose-200">
-                    <div className="text-xs font-semibold text-rose-800">Pendientes / Bloqueadas</div>
-                    <div className="text-2xl font-bold text-rose-900 mt-1">
-                      {
-                        myShiftTasks.filter(
-                          (t) => t.status === 'PENDING' || t.status === 'IN_PROGRESS' || t.status === 'BLOCKED'
-                        ).length
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                {/* Lista Operativa de Tareas (Priorizando Heredadas y Urgentes) */}
+                {/* Lista de Tareas del Turno (Heredadas primero para máxima visibilidad) */}
                 <div className="space-y-3">
-                  <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <ClipboardList className="w-5 h-5 text-slate-600" />
-                    Lista Operativa de Tareas ({myShiftTasks.length})
-                  </h2>
-
                   {myShiftTasks.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
-                      No hay tareas asignadas a este turno.
+                    <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+                      No hay tareas asignadas para este turno en la fecha seleccionada.
                     </div>
                   ) : (
-                    myShiftTasks
-                      .sort((a, b) => {
-                        // Primero no completadas, luego heredadas, luego prioridad
-                        const aDone = a.status === 'COMPLETED' || a.status === 'PENDING_REVIEW';
-                        const bDone = b.status === 'COMPLETED' || b.status === 'PENDING_REVIEW';
-                        if (aDone !== bDone) return aDone ? 1 : -1;
-                        if (b.transferCount !== a.transferCount) return b.transferCount - a.transferCount;
-                        return 0;
-                      })
+                    [...myShiftTasks]
+                      .sort((a, b) => b.transferCount - a.transferCount)
                       .map((task) => {
                         const isInherited = task.transferCount > 0;
                         const isDone = task.status === 'COMPLETED' || task.status === 'PENDING_REVIEW';
-
                         return (
                           <div
                             key={task.id}
-                            className={`bg-white rounded-2xl border transition-all p-5 ${
+                            className={`bg-white rounded-2xl border p-4 sm:p-5 transition-all ${
                               isDone
-                                ? 'border-slate-200 opacity-75 bg-slate-50/50'
+                                ? 'border-slate-200 bg-slate-50/70 opacity-80'
                                 : isInherited
                                 ? 'border-amber-300 shadow-sm ring-1 ring-amber-200/60'
                                 : 'border-slate-200 shadow-sm'
                             }`}
                           >
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                              {/* Información Principal de la Tarea */}
                               <div className="space-y-2 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {/* Etiqueta de Procedencia (Turno Actual vs Heredada) */}
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {/* Etiqueta de Procedencia */}
                                   {isInherited ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
                                       <ArrowRightLeft className="w-3 h-3" />
-                                      Heredada ({task.transferCount}{' '}
-                                      {task.transferCount === 1 ? 'traspaso' : 'traspasos'}) • Origen:{' '}
-                                      {task.originShiftName}
+                                      Heredada ({task.originShiftName} • {task.transferCount} traspaso{task.transferCount > 1 ? 's' : ''})
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
                                       Turno Actual
                                     </span>
                                   )}
 
-                                  {getPriorityBadge(task.priority)}
-                                  {getStatusBadge(task.status)}
+                                  {/* Prioridad */}
+                                  <span
+                                    className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
+                                      task.priority === 'URGENT'
+                                        ? 'bg-rose-100 text-rose-800'
+                                        : task.priority === 'HIGH'
+                                        ? 'bg-orange-100 text-orange-800'
+                                        : 'bg-sky-100 text-sky-800'
+                                    }`}
+                                  >
+                                    {task.priority === 'URGENT'
+                                      ? 'Urgente'
+                                      : task.priority === 'HIGH'
+                                      ? 'Alta'
+                                      : 'Normal'}
+                                  </span>
 
-                                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                                    {getFrequencyLabel(task.frequency)}
+                                  <span className="text-xs text-slate-500 font-medium">
+                                    {task.category}
                                   </span>
 
                                   {task.deadlineTime && (
-                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
                                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                                       Límite: {task.deadlineTime}
-                                    </span>
-                                  )}
-
-                                  {task.requiresAdminReview && (
-                                    <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                                      <ShieldCheck className="w-3 h-3" /> Requiere validación Dirección
                                     </span>
                                   )}
                                 </div>
@@ -1452,65 +1860,72 @@ export default function App() {
                                 >
                                   {task.title}
                                 </h3>
-                                <p className="text-sm text-slate-600">{task.description}</p>
+                                <p className="text-xs text-slate-600">{task.description}</p>
 
-                                {/* Trazabilidad de herencia si viene de turnos anteriores */}
+                                {/* Trazabilidad de Herencia y Último Motivo */}
                                 {isInherited && (
-                                  <div className="mt-2 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-950 space-y-1">
-                                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-medium">
-                                      <span>
-                                        <strong>Asignada originalmente:</strong> {task.originalDate} (
-                                        {task.originShiftName})
-                                      </span>
-                                      <span>
-                                        <strong>Responsable inicial:</strong> {task.originUserName}
-                                      </span>
-                                      {task.lastTransferReason && (
-                                        <span>
-                                          <strong>Último motivo pendiente:</strong> {task.lastTransferReason}
-                                        </span>
-                                      )}
+                                  <div className="bg-amber-50/80 border border-amber-200/80 rounded-lg p-2.5 text-xs text-amber-950 space-y-1">
+                                    <div>
+                                      <strong>Origen:</strong> {task.originalDate} ({task.originShiftName} — {task.originUserName})
                                     </div>
-                                    {task.comments.length > 0 && (
-                                      <div className="pt-1 border-t border-amber-200/60 text-amber-900">
-                                        <strong>Última nota:</strong> "
-                                        {task.comments[task.comments.length - 1].text}" (
-                                        {task.comments[task.comments.length - 1].userName})
+                                    {task.lastTransferReason && (
+                                      <div>
+                                        <strong>Motivo traspaso anterior:</strong> {task.lastTransferReason}
                                       </div>
                                     )}
                                   </div>
                                 )}
+
+                                {/* Último comentario */}
+                                {task.comments.length > 0 && (
+                                  <div className="text-xs text-slate-600 bg-slate-100 rounded-lg px-3 py-2">
+                                    <strong>Última nota ({task.comments[task.comments.length - 1].userName}):</strong>{' '}
+                                    {task.comments[task.comments.length - 1].text}
+                                  </div>
+                                )}
                               </div>
 
-                              {/* Botones de Acción Rápida para el Recepcionista */}
-                              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                                {!isDone && (
-                                  <>
-                                    <button
-                                      onClick={() => handleUpdateTaskStatus(task.id, 'COMPLETED')}
-                                      className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                                    >
-                                      <Check className="w-4 h-4" />
-                                      Completar
-                                    </button>
+                              {/* Acciones Rápidas de Recepción */}
+                              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                <span
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                    task.status === 'COMPLETED'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : task.status === 'PENDING_REVIEW'
+                                      ? 'bg-purple-100 text-purple-800'
+                                      : task.status === 'BLOCKED'
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : task.status === 'IN_PROGRESS'
+                                      ? 'bg-blue-100 text-blue-800'
+                                      : 'bg-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  {task.status === 'COMPLETED'
+                                    ? 'Completada'
+                                    : task.status === 'PENDING_REVIEW'
+                                    ? 'Pendiente Validación'
+                                    : task.status === 'BLOCKED'
+                                    ? 'Bloqueada'
+                                    : task.status === 'IN_PROGRESS'
+                                    ? 'En Curso'
+                                    : 'Pendiente'}
+                                </span>
 
-                                    {task.status === 'PENDING' && (
-                                      <button
-                                        onClick={() => handleUpdateTaskStatus(task.id, 'IN_PROGRESS')}
-                                        className="px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs border border-blue-200 transition-colors cursor-pointer"
-                                      >
-                                        En curso
-                                      </button>
-                                    )}
-                                  </>
+                                {!isDone && (
+                                  <button
+                                    onClick={() => handleUpdateTaskStatus(task.id, 'COMPLETED')}
+                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <Check className="w-4 h-4" />
+                                    Completar
+                                  </button>
                                 )}
 
                                 <button
                                   onClick={() => setSelectedTaskModal(task)}
-                                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                                  className="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
                                 >
-                                  <Edit className="w-3.5 h-3.5" />
-                                  Gestionar / Notas ({task.comments.length})
+                                  Gestionar / Nota
                                 </button>
                               </div>
                             </div>
@@ -1524,154 +1939,94 @@ export default function App() {
           </div>
         )}
 
-        {/* VISTA HISTORIAL DE CIERRES PARA RECEPCIONISTA */}
-        {currentUser.role === 'RECEPTIONIST' && activeTab === 'shift_history_rec' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Mis Informes de Cierre de Turno</h2>
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="p-4">Fecha</th>
-                    <th className="p-4">Turno</th>
-                    <th className="p-4">Completadas</th>
-                    <th className="p-4">Transferidas</th>
-                    <th className="p-4">Cumplimiento</th>
-                    <th className="p-4 text-right">Detalle</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {shiftReports
-                    .filter((r) => r.userId === currentUser.id)
-                    .map((rep) => (
-                      <tr key={rep.id} className="hover:bg-slate-50">
-                        <td className="p-4 font-medium">{rep.date}</td>
-                        <td className="p-4">{rep.shiftName}</td>
-                        <td className="p-4 text-emerald-700 font-semibold">
-                          {rep.completedCount} / {rep.totalTasks}
-                        </td>
-                        <td className="p-4 text-amber-700 font-semibold">
-                          {rep.pendingTransferredCount}
-                        </td>
-                        <td className="p-4">
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">
-                            {rep.complianceRate}%
-                          </span>
-                        </td>
-                        <td className="p-4 text-right">
-                          <button
-                            onClick={() => setViewingReportModal(rep)}
-                            className="text-sky-600 hover:text-sky-800 font-semibold text-xs inline-flex items-center gap-1"
-                          >
-                            <Eye className="w-4 h-4" /> Ver Acta
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
+        {/* VISTA RECEPCIONISTA: ACTAS DE CIERRE */}
+        {currentUser.role === 'RECEPTIONIST' && activeTab === 'my_reports' && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-slate-200">
+              <h2 className="text-base font-bold text-slate-900">Historial de Cierres de Turno</h2>
+              <p className="text-xs text-slate-500">Registro verificable e inmutable de jornadas cerradas</p>
+            </div>
+            <div className="divide-y divide-slate-200">
+              {shiftReports.map((rep) => (
+                <div key={rep.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="font-bold text-sm text-slate-900">
+                      {rep.date} — {rep.shiftName}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      Cerrado por <strong>{rep.userName}</strong> a las {rep.closedAt} • Cumplimiento: <strong>{rep.complianceRate}%</strong>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setViewingReportModal(rep)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4" />
+                    Ver Acta
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* ====================================================================
-            VISTA 2: DASHBOARD DE SUPERVISIÓN DE DIRECCIÓN (MÓDULOS F Y G)
-           ==================================================================== */}
+        {/* ==================================================================== */}
+        {/* VISTAS DE DIRECCIÓN / ADMINISTRACIÓN (MÓDULOS A, B, F, G)            */}
+        {/* ==================================================================== */}
         {currentUser.role === 'ADMIN' && activeTab === 'admin_dashboard' && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Panel de Supervisión Operativa
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Control en tiempo real del departamento de recepción, continuidad entre turnos y cumplimiento.
-                </p>
-              </div>
-              <button
-                onClick={handleExportCSV}
-                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-2 self-start cursor-pointer"
-              >
-                <Download className="w-4 h-4 text-amber-400" />
-                Exportar Informe Excel
-              </button>
-            </div>
-
-            {/* KPIs Principales de Dirección */}
+            {/* Tarjetas KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
-                  <span>Cumplimiento Medio</span>
-                  <BarChart3 className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="text-3xl font-bold text-slate-900 mt-2">
-                  {globalStats.avgCompliance}%
-                </div>
-                <p className="text-xs text-slate-500 mt-1">Sobre {shiftReports.length} turnos cerrados</p>
+                <div className="text-xs font-semibold text-slate-500">Tareas Activas / Heredadas</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{kpiActivePendingCount}</div>
+                <div className="text-xs text-amber-600 mt-1 font-medium">En continuidad operativa</div>
               </div>
-
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
-                  <span>Tareas Pendientes Activas</span>
-                  <Clock className="w-4 h-4 text-amber-600" />
-                </div>
-                <div className="text-3xl font-bold text-slate-900 mt-2">
-                  {globalStats.activePendingCount}
-                </div>
-                <p className="text-xs text-amber-700 font-medium mt-1">
-                  {globalStats.inheritedActiveCount} arrastradas de turnos previos
-                </p>
+                <div className="text-xs font-semibold text-slate-500">Pendientes Validación Dirección</div>
+                <div className="text-2xl font-bold text-purple-700 mt-1">{kpiPendingReviewCount}</div>
+                <div className="text-xs text-slate-500 mt-1">Requieren revisión</div>
               </div>
-
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
-                  <span>Pendientes Validación</span>
-                  <ShieldCheck className="w-4 h-4 text-purple-600" />
+                <div className="text-xs font-semibold text-slate-500">Tareas Maestras Activas</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">
+                  {templates.filter((t) => t.active).length}
                 </div>
-                <div className="text-3xl font-bold text-purple-900 mt-2">
-                  {globalStats.pendingReviewCount}
-                </div>
-                <p className="text-xs text-slate-500 mt-1">Requieren firma de Dirección</p>
+                <div className="text-xs text-emerald-600 mt-1">Generación automática</div>
               </div>
-
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
-                  <span>Equipo Recepción Activo</span>
-                  <Users className="w-4 h-4 text-sky-600" />
-                </div>
-                <div className="text-3xl font-bold text-slate-900 mt-2">
-                  {users.filter((u) => u.role === 'RECEPTIONIST' && u.active).length}
-                </div>
-                <p className="text-xs text-slate-500 mt-1">{shifts.length} turnos configurados</p>
+                <div className="text-xs font-semibold text-slate-500">Turnos Configurados</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{shifts.length}</div>
+                <div className="text-xs text-slate-500 mt-1">Cobertura 24h</div>
               </div>
             </div>
 
-            {/* Tareas Pendientes de Validación por Dirección */}
-            {taskInstances.filter((t) => t.status === 'PENDING_REVIEW').length > 0 && (
+            {/* Tareas pendientes de validación de Dirección */}
+            {kpiPendingReviewCount > 0 && (
               <div className="bg-purple-50 border border-purple-200 rounded-2xl p-5 space-y-3">
-                <h2 className="text-base font-bold text-purple-950 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-purple-950 flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-purple-700" />
-                  Tareas Ejecutadas Pendientes de Validación de Dirección
-                </h2>
+                  Tareas Pendientes de Validación por Dirección
+                </h3>
                 <div className="space-y-2">
                   {taskInstances
                     .filter((t) => t.status === 'PENDING_REVIEW')
-                    .map((task) => (
+                    .map((t) => (
                       <div
-                        key={task.id}
-                        className="bg-white p-4 rounded-xl border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        key={t.id}
+                        className="bg-white p-3.5 rounded-xl border border-purple-200 flex items-center justify-between gap-4"
                       >
                         <div>
-                          <div className="font-bold text-slate-900 text-sm">{task.title}</div>
+                          <div className="font-bold text-sm text-slate-900">{t.title}</div>
                           <div className="text-xs text-slate-500">
-                            Completada por <strong>{task.completedBy}</strong> el {task.completedAt}
+                            Completada por {t.completedBy || 'Recepción'} • Origen: {t.originShiftName}
                           </div>
                         </div>
                         <button
-                          onClick={() => handleApproveAdminReview(task.id)}
-                          className="px-4 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer self-start sm:self-center"
+                          onClick={() => handleApproveAdminReview(t.id)}
+                          className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold cursor-pointer"
                         >
-                          Aprobar y Cerrar Tarea
+                          Aprobar y Cerrar
                         </button>
                       </div>
                     ))}
@@ -1679,332 +2034,156 @@ export default function App() {
               </div>
             )}
 
-            {/* Monitor de Continuidad: Tareas Heredadas y Trazabilidad Completa */}
+            {/* Monitor en tiempo real de todas las tareas activas y heredadas */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    Monitor de Continuidad Operativa (Tareas Activas y Heredadas)
-                  </h2>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Supervisión de Continuidad Operativa en Tiempo Real
+                  </h3>
                   <p className="text-xs text-slate-500">
-                    Haz clic en el historial de cualquier tarea para reconstruir su recorrido completo entre turnos.
+                    Trazabilidad completa de tareas en curso y traspasadas entre turnos
                   </p>
                 </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs uppercase">
-                    <tr>
-                      <th className="p-4">Tarea</th>
-                      <th className="p-4">Origen</th>
-                      <th className="p-4">Turno Actual</th>
-                      <th className="p-4">Traspasos</th>
-                      <th className="p-4">Estado</th>
-                      <th className="p-4 text-right">Trazabilidad</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {taskInstances.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-50">
-                        <td className="p-4">
-                          <div className="font-semibold text-slate-900">{t.title}</div>
-                          <div className="text-xs text-slate-500">{t.category}</div>
-                        </td>
-                        <td className="p-4 text-xs">
-                          <div className="font-medium text-slate-800">{t.originShiftName}</div>
-                          <div className="text-slate-500">
-                            {t.originalDate} • {t.originUserName}
-                          </div>
-                        </td>
-                        <td className="p-4 text-xs font-medium text-slate-700">
-                          {shifts.find((s) => s.id === t.currentShiftId)?.name || 'En cola'}
-                        </td>
-                        <td className="p-4">
-                          {t.transferCount > 0 ? (
-                            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
-                              {t.transferCount} {t.transferCount === 1 ? 'vez' : 'veces'}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-400">0</span>
-                          )}
-                        </td>
-                        <td className="p-4">{getStatusBadge(t.status)}</td>
-                        <td className="p-4 text-right">
-                          <button
-                            onClick={() => setViewingTaskHistoryModal(t)}
-                            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <History className="w-3.5 h-3.5" /> Recorrido
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Rendimiento por Empleado */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-              <h2 className="text-base font-bold text-slate-900 mb-4">
-                Cumplimiento Individual por Recepcionista
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {users
-                  .filter((u) => u.role === 'RECEPTIONIST')
-                  .map((emp) => {
-                    const empReports = shiftReports.filter((r) => r.userId === emp.id);
-                    const totalCompleted = empReports.reduce((a, b) => a + b.completedCount, 0);
-                    const totalAssigned = empReports.reduce((a, b) => a + b.totalTasks, 0);
-                    const rate =
-                      totalAssigned > 0 ? Math.round((totalCompleted / totalAssigned) * 100) : 100;
-
-                    return (
-                      <div key={emp.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
-                        <div className="flex items-center gap-3 mb-3">
-                          <div className="w-10 h-10 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center text-sm">
-                            {emp.avatar}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 text-sm">{emp.name}</div>
-                            <div className="text-xs text-slate-500">{emp.department}</div>
-                          </div>
-                        </div>
-                        <div className="flex justify-between text-xs text-slate-600 mb-1">
-                          <span>Turnos cerrados: {empReports.length}</span>
-                          <span className="font-bold text-slate-900">{rate}% cumplimiento</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-emerald-500 rounded-full"
-                            style={{ width: `${rate}%` }}
-                          />
-                        </div>
+              <div className="divide-y divide-slate-200">
+                {taskInstances.map((t) => (
+                  <div key={t.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-slate-900">{t.title}</span>
+                        {t.transferCount > 0 && (
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">
+                            {t.transferCount} traspaso(s)
+                          </span>
+                        )}
                       </div>
-                    );
-                  })}
+                      <div className="text-xs text-slate-500">
+                        Origen: <strong>{t.originShiftName}</strong> ({t.originalDate}) • Estado: <strong>{t.status}</strong>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setViewingTaskHistoryModal(t)}
+                      className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
+                    >
+                      <History className="w-4 h-4" />
+                      Ver Trazabilidad
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         )}
 
-        {/* ====================================================================
-            VISTA 3: GESTIÓN DE TAREAS MAESTRAS (MÓDULO B)
-           ==================================================================== */}
-        {currentUser.role === 'ADMIN' && activeTab === 'tasks_master' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* GESTIÓN DE TAREAS MAESTRAS (MÓDULO B) */}
+        {currentUser.role === 'ADMIN' && activeTab === 'admin_tasks' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Catálogo de Tareas Operativas
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Configura las tareas recurrentes (diarias, semanales, quincenales o anuales) y los turnos responsables.
-                </p>
+                <h2 className="text-lg font-bold text-slate-900">Catálogo de Tareas Periódicas</h2>
+                <p className="text-xs text-slate-500">Se generan automáticamente al iniciar cada turno según su calendario</p>
               </div>
               <button
                 onClick={() =>
                   setEditingTemplate({
                     title: '',
                     description: '',
-                    category: 'Operativa General',
+                    category: 'Operativa',
                     frequency: 'DAILY',
                     scheduleConfig: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] },
-                    shiftIds: ['shift-morning'],
+                    shiftIds: [shifts[0]?.id || 'shift-morning'],
                     deadlineTime: '14:00',
-                    estimatedMinutes: 20,
                     priority: 'MEDIUM',
-                    assignedRole: 'RECEPTIONIST',
-                    instructions: '',
                     requiresAdminReview: false,
                     active: true
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 self-start cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Nueva Tarea Maestra
+                <Plus className="w-4 h-4" />
+                Nueva Tarea Maestra
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
               {templates.map((tpl) => (
-                <div
-                  key={tpl.id}
-                  className={`bg-white rounded-2xl border p-5 flex flex-col justify-between gap-4 ${
-                    tpl.active ? 'border-slate-200' : 'border-slate-200 opacity-60 bg-slate-50'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white">
-                          {getFrequencyLabel(tpl.frequency)}
-                        </span>
-                        {getPriorityBadge(tpl.priority)}
-                        {!tpl.active && (
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-700">
-                            Desactivada
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs text-slate-500 font-medium">
-                        Límite: {tpl.deadlineTime || 'Sin límite'}
+                <div key={tpl.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-slate-900">{tpl.title}</span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                        {tpl.frequency}
                       </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-slate-900">{tpl.title}</h3>
-                    <p className="text-sm text-slate-600">{tpl.description}</p>
-
-                    <div className="pt-2 flex flex-wrap gap-1.5">
-                      {tpl.shiftIds.map((sid) => {
-                        const s = shifts.find((sh) => sh.id === sid);
-                        return (
-                          <span
-                            key={sid}
-                            className="text-xs px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-medium"
-                          >
-                            {s ? s.name : sid}
-                          </span>
-                        );
-                      })}
-                      {tpl.requiresAdminReview && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 font-medium">
-                          Validación Dirección
+                      {!tpl.active && (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">
+                          Desactivada
                         </span>
                       )}
                     </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-400">Categoría: {tpl.category}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setEditingTemplate({ ...tpl })}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Edit className="w-3.5 h-3.5" /> Editar
-                      </button>
-                      <button
-                        onClick={() => {
-                          setTemplates((prev) =>
-                            prev.map((item) =>
-                              item.id === tpl.id ? { ...item, active: !item.active } : item
-                            )
-                          );
-                          addAuditLog(
-                            'TEMPLATE_TOGGLED',
-                            tpl.title,
-                            `Tarea ${!tpl.active ? 'activada' : 'desactivada'}.`
-                          );
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                          tpl.active
-                            ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
-                      >
-                        {tpl.active ? 'Desactivar' : 'Activar'}
-                      </button>
+                    <p className="text-xs text-slate-600">{tpl.description}</p>
+                    <div className="text-xs text-slate-500">
+                      Turnos: {tpl.shiftIds.map((sid) => shifts.find((s) => s.id === sid)?.name).filter(Boolean).join(', ')} • Límite: {tpl.deadlineTime || 'Sin límite'}
                     </div>
                   </div>
+                  <button
+                    onClick={() => setEditingTemplate(tpl)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold cursor-pointer"
+                  >
+                    Editar
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* ====================================================================
-            VISTA 4: GESTIÓN DE TURNOS Y HORARIOS (MÓDULO A - TURNOS)
-           ==================================================================== */}
-        {currentUser.role === 'ADMIN' && activeTab === 'shifts_admin' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* GESTIÓN DE TURNOS (MÓDULO A) */}
+        {currentUser.role === 'ADMIN' && activeTab === 'admin_shifts' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Configuración de Turnos y Cuadrante Activo
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Define horarios flexibles, turnos nocturnos que atraviesan la medianoche y personal asignado.
-                </p>
+                <h2 className="text-lg font-bold text-slate-900">Configuración de Turnos</h2>
+                <p className="text-xs text-slate-500">Soporte nativo para turnos nocturnos que atraviesan la medianoche</p>
               </div>
               <button
                 onClick={() =>
                   setEditingShift({
                     name: '',
-                    code: 'E',
-                    startTime: '09:00',
-                    endTime: '17:00',
-                    assignedUserIds: [],
-                    color: 'emerald'
+                    startTime: '08:00',
+                    endTime: '16:00',
+                    assignedUserIds: []
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 self-start cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Crear Nuevo Turno
+                <Plus className="w-4 h-4" />
+                Nuevo Turno
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {shifts.map((shift) => {
-                const dur = calculateShiftDuration(shift.startTime, shift.endTime);
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {shifts.map((s) => {
+                const dur = calculateShiftDuration(s.startTime, s.endTime);
                 return (
-                  <div
-                    key={shift.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-lg text-slate-900">{shift.name}</span>
-                        {shift.crossesMidnight && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-                            Cruza medianoche
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                        <div>
-                          <div className="text-xs text-slate-500">Horario</div>
-                          <div className="font-bold text-slate-900">
-                            {shift.startTime} — {shift.endTime}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-slate-500">Duración</div>
-                          <div className="font-bold text-slate-900">{dur.formatted}</div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-semibold text-slate-500 mb-1.5">
-                          Recepcionistas asignados:
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {shift.assignedUserIds.length === 0 ? (
-                            <span className="text-xs text-slate-400">Sin asignar</span>
-                          ) : (
-                            shift.assignedUserIds.map((uid) => {
-                              const u = users.find((usr) => usr.id === uid);
-                              return (
-                                <span
-                                  key={uid}
-                                  className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 text-xs font-medium"
-                                >
-                                  {u ? u.name : uid}
-                                </span>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
+                  <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-base text-slate-900">{s.name}</h3>
+                      <button
+                        onClick={() => setEditingShift(s)}
+                        className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
                     </div>
-
-                    <button
-                      onClick={() => setEditingShift({ ...shift })}
-                      className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
-                    >
-                      Configurar Horario y Equipo
-                    </button>
+                    <div className="text-sm font-semibold text-slate-700">
+                      {s.startTime} — {s.endTime} ({dur.formatted})
+                    </div>
+                    {s.crossesMidnight && (
+                      <span className="inline-block px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold">
+                        Cruza medianoche
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -2012,427 +2191,235 @@ export default function App() {
           </div>
         )}
 
-        {/* ====================================================================
-            VISTA 5: GESTIÓN DE USUARIOS Y PERMISOS (MÓDULO A - USUARIOS)
-           ==================================================================== */}
-        {currentUser.role === 'ADMIN' && activeTab === 'users_admin' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* GESTIÓN DE USUARIOS Y ROLES (MÓDULO A) */}
+        {currentUser.role === 'ADMIN' && activeTab === 'admin_users' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Gestión de Usuarios y Permisos
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Administra cuentas de dirección y recepción, roles de acceso y estado operativo.
-                </p>
+                <h2 className="text-lg font-bold text-slate-900">Usuarios y Permisos del Hotel</h2>
+                <p className="text-xs text-slate-500">Cada empleado debe autenticarse con su cuenta antes de acceder</p>
               </div>
               <button
                 onClick={() =>
                   setEditingUser({
                     name: '',
                     email: '',
+                    pin: '0000',
                     role: 'RECEPTIONIST',
                     department: 'Recepción',
                     active: true
                   })
                 }
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 self-start cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> Alta de Usuario
+                <Plus className="w-4 h-4" />
+                Nuevo Usuario
               </button>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs uppercase">
-                    <tr>
-                      <th className="p-4">Empleado</th>
-                      <th className="p-4">Rol y Permisos</th>
-                      <th className="p-4">Departamento</th>
-                      <th className="p-4">Estado</th>
-                      <th className="p-4 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {users.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-50">
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs">
-                              {u.avatar}
-                            </div>
-                            <div>
-                              <div className="font-bold text-slate-900">{u.name}</div>
-                              <div className="text-xs text-slate-500">{u.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                              u.role === 'ADMIN'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-sky-100 text-sky-900'
-                            }`}
-                          >
-                            {u.role === 'ADMIN' ? 'Dirección / Admin' : 'Recepcionista'}
-                          </span>
-                        </td>
-                        <td className="p-4 text-slate-600">{u.department}</td>
-                        <td className="p-4">
-                          {u.active ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Activa
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">
-                              Desactivada
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-4 text-right space-x-2">
-                          <button
-                            onClick={() => setEditingUser({ ...u })}
-                            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            onClick={() => {
-                              addAuditLog('CREDENTIALS_RESET', u.name, 'Enlace de restablecimiento de credenciales enviado.');
-                              showToast(`Credenciales restablecidas para ${u.name}.`, 'info');
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer"
-                          >
-                            Reset Clave
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            VISTA 6: INFORMES Y CIERRES DE TURNO (MÓDULO F)
-           ==================================================================== */}
-        {currentUser.role === 'ADMIN' && activeTab === 'reports' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Informes de Cierre de Turno y Estadísticas
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Actas inmutables generadas al finalizar cada jornada operativa.
-                </p>
-              </div>
-              <button
-                onClick={handleExportCSV}
-                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center gap-2 self-start cursor-pointer"
-              >
-                <Download className="w-4 h-4" /> Exportar Excel (.CSV)
-              </button>
-            </div>
-
-            {/* Filtros */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Filter className="w-4 h-4" /> Filtros:
-              </div>
-              <select
-                value={reportFilterEmployee}
-                onChange={(e) => setReportFilterEmployee(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50"
-              >
-                <option value="ALL">Todos los empleados</option>
-                {users
-                  .filter((u) => u.role === 'RECEPTIONIST')
-                  .map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-              </select>
-
-              <select
-                value={reportFilterShift}
-                onChange={(e) => setReportFilterShift(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50"
-              >
-                <option value="ALL">Todos los turnos</option>
-                {shifts.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Tabla de Informes */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs uppercase">
-                    <tr>
-                      <th className="p-4">Fecha / Hora Cierre</th>
-                      <th className="p-4">Turno</th>
-                      <th className="p-4">Recepcionista</th>
-                      <th className="p-4">Completadas</th>
-                      <th className="p-4">Transferidas</th>
-                      <th className="p-4">Cumplimiento</th>
-                      <th className="p-4 text-right">Acta</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {shiftReports
-                      .filter(
-                        (r) =>
-                          (reportFilterEmployee === 'ALL' || r.userId === reportFilterEmployee) &&
-                          (reportFilterShift === 'ALL' || r.shiftId === reportFilterShift)
-                      )
-                      .map((rep) => (
-                        <tr key={rep.id} className="hover:bg-slate-50">
-                          <td className="p-4 font-medium text-slate-900">{rep.closedAt}</td>
-                          <td className="p-4">{rep.shiftName}</td>
-                          <td className="p-4 font-medium">{rep.userName}</td>
-                          <td className="p-4 text-emerald-700 font-bold">
-                            {rep.completedCount} / {rep.totalTasks}
-                          </td>
-                          <td className="p-4 text-amber-700 font-bold">
-                            {rep.pendingTransferredCount}
-                          </td>
-                          <td className="p-4">
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                                rep.complianceRate >= 80
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {rep.complianceRate}%
-                            </span>
-                          </td>
-                          <td className="p-4 text-right">
-                            <button
-                              onClick={() => setViewingReportModal(rep)}
-                              className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" /> Abrir Informe
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            VISTA 7: AUDITORÍA Y TRAZABILIDAD (MÓDULO G)
-           ==================================================================== */}
-        {currentUser.role === 'ADMIN' && activeTab === 'audit' && (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                Registro de Auditoría e Historial Inmutable
-              </h1>
-              <p className="text-sm text-slate-500">
-                Trazabilidad completa de inicios de turno, cambios de estado, transferencias y modificaciones administrativas.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {log.action}
-                      </span>
-                      <span className="font-bold text-sm text-slate-900">{log.entity}</span>
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
+              {users.map((u) => (
+                <div key={u.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                      {u.avatar}
                     </div>
-                    <p className="text-sm text-slate-600">{log.details}</p>
+                    <div>
+                      <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                        {u.name}
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            u.role === 'ADMIN' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'
+                          }`}
+                        >
+                          {u.role === 'ADMIN' ? 'Dirección' : 'Recepción'}
+                        </span>
+                        {!u.active && (
+                          <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">
+                            Inactivo
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500">{u.email} • {u.department}</div>
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500 sm:text-right shrink-0">
-                    <div className="font-semibold text-slate-700">{log.userName}</div>
-                    <div>{log.timestamp}</div>
-                  </div>
+                  <button
+                    onClick={() => setEditingUser(u)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold cursor-pointer"
+                  >
+                    Editar
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* INFORMES Y AUDITORÍA (MÓDULOS F Y G) */}
+        {currentUser.role === 'ADMIN' && activeTab === 'admin_reports' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Informes de Cierre de Turno</h2>
+                <p className="text-xs text-slate-500">Consulta el cumplimiento por turno y exporta a Excel</p>
+              </div>
+              <button
+                onClick={handleExportCSV}
+                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Exportar a Excel (.csv)
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
+              {shiftReports.map((rep) => (
+                <div key={rep.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="font-bold text-sm text-slate-900">
+                      {rep.date} — {rep.shiftName} ({rep.userName})
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      Completadas: {rep.completedCount}/{rep.totalTasks} ({rep.complianceRate}%) • Transferidas: {rep.pendingTransferredCount}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setViewingReportModal(rep)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold cursor-pointer"
+                  >
+                    Ver Informe
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Bitácora de Auditoría */}
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <div className="p-5 border-b border-slate-200">
+                <h3 className="text-base font-bold text-slate-900">Bitácora de Auditoría del Sistema</h3>
+              </div>
+              <div className="divide-y divide-slate-200 max-h-96 overflow-y-auto">
+                {auditLogs.map((log) => (
+                  <div key={log.id} className="p-3.5 px-5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-slate-900">{log.userName}</span>{' '}
+                      <span className="text-slate-500">[{log.action}]</span> —{' '}
+                      <span className="font-semibold text-slate-800">{log.entity}:</span>{' '}
+                      <span className="text-slate-600">{log.details}</span>
+                    </div>
+                    <span className="text-slate-400 shrink-0">{log.timestamp}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
-      {/* ======================================================================
-          MODALES OPERATIVOS Y ADMINISTRATIVOS
-         ====================================================================== */}
+      {/* ==================================================================== */}
+      {/* MODALES OPERATIVOS Y DE ADMINISTRACIÓN                               */}
+      {/* ==================================================================== */}
 
-      {/* MODAL 1: GESTIÓN DE TAREA INDIVIDUAL (COMENTARIOS Y BLOQUEO) */}
+      {/* Modal Gestionar Tarea */}
       {selectedTaskModal && (
-        <TaskDetailModal
+        <TaskManageModal
           task={selectedTaskModal}
           onClose={() => setSelectedTaskModal(null)}
-          onUpdateStatus={(newStatus, comment, reason) => {
-            handleUpdateTaskStatus(selectedTaskModal.id, newStatus, comment, reason);
+          onUpdateStatus={(newStatus, comment, blockReason) => {
+            handleUpdateTaskStatus(selectedTaskModal.id, newStatus, comment, blockReason);
             setSelectedTaskModal(null);
           }}
         />
       )}
 
-      {/* MODAL 2: ASISTENTE OBLIGATORIO DE CIERRE DE TURNO (MÓDULO E) */}
-      {isClosingShiftModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+      {/* Modal Cierre Obligatorio de Turno */}
+      {isClosingShiftModal && activeShiftSession && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold">Cierre Obligatorio de Turno y Relevo</h2>
-                <p className="text-xs text-slate-400">
-                  {activeShiftSession?.shiftName} • Las tareas no completadas se transferirán automáticamente al siguiente turno.
-                </p>
+                <h3 className="text-base font-bold">Cierre Obligatorio — {activeShiftSession.shiftName}</h3>
+                <p className="text-xs text-slate-400">Las tareas no completadas se transferirán automáticamente al siguiente turno</p>
               </div>
-              <button
-                onClick={() => setIsClosingShiftModal(false)}
-                className="text-slate-400 hover:text-white"
-              >
+              <button onClick={() => setIsClosingShiftModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-              {/* Resumen numérico */}
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <div className="text-xs text-emerald-700 font-semibold">Completadas</div>
-                  <div className="text-xl font-bold text-emerald-900">
-                    {
-                      myShiftTasks.filter(
-                        (t) => t.status === 'COMPLETED' || t.status === 'PENDING_REVIEW'
-                      ).length
-                    }
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <div className="text-xs text-amber-700 font-semibold">A Transferir</div>
-                  <div className="text-xl font-bold text-amber-900">
-                    {
-                      myShiftTasks.filter(
-                        (t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW'
-                      ).length
-                    }
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
-                  <div className="text-xs text-slate-600 font-semibold">Total Turno</div>
-                  <div className="text-xl font-bold text-slate-900">{myShiftTasks.length}</div>
-                </div>
-              </div>
-
-              {/* Justificación obligatoria de tareas pendientes */}
-              {myShiftTasks.filter(
-                (t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW'
-              ).length > 0 ? (
-                <div className="space-y-4">
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
-                    <strong>Regla de Continuidad Operativa:</strong> Debes justificar cada tarea pendiente antes de confirmar el cierre.
-                  </div>
-
-                  {myShiftTasks
-                    .filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW')
-                    .map((task) => (
-                      <div
-                        key={task.id}
-                        className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3"
-                      >
-                        <div className="font-bold text-sm text-slate-900">{task.title}</div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Motivo de no finalización *
-                            </label>
-                            <select
-                              value={closeShiftJustifications[task.id]?.reason || ''}
-                              onChange={(e) =>
-                                setCloseShiftJustifications((prev) => ({
-                                  ...prev,
-                                  [task.id]: {
-                                    ...prev[task.id],
-                                    reason: e.target.value
-                                  }
-                                }))
-                              }
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium"
-                            >
-                              {PENDING_REASONS.map((r) => (
-                                <option key={r} value={r}>
-                                  {r}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Nota explicativa para el siguiente turno
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="Ej: Llamar a partir de las 16:00h..."
-                              value={closeShiftJustifications[task.id]?.note || ''}
-                              onChange={(e) =>
-                                setCloseShiftJustifications((prev) => ({
-                                  ...prev,
-                                  [task.id]: {
-                                    ...prev[task.id],
-                                    note: e.target.value
-                                  }
-                                }))
-                              }
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+            <div className="p-5 overflow-y-auto space-y-4 flex-1">
+              {myShiftTasks.filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW').length === 0 ? (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-900 font-medium">
+                  ¡Todas las tareas del turno están completadas! No quedan pendientes por transferir.
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-medium text-center">
-                  ¡Excelente trabajo! Todas las tareas del turno han sido completadas.
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl">
+                    Debes justificar el motivo por el que cada una de las siguientes tareas queda pendiente antes de cerrar turno:
+                  </p>
+                  {myShiftTasks
+                    .filter((t) => t.status !== 'COMPLETED' && t.status !== 'PENDING_REVIEW')
+                    .map((t) => (
+                      <div key={t.id} className="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                        <div className="font-bold text-sm text-slate-900">{t.title}</div>
+                        <select
+                          value={closeShiftJustifications[t.id]?.reason || ''}
+                          onChange={(e) =>
+                            setCloseShiftJustifications((prev) => ({
+                              ...prev,
+                              [t.id]: { ...prev[t.id], reason: e.target.value }
+                            }))
+                          }
+                          className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                        >
+                          <option value="">-- Selecciona motivo obligatorio --</option>
+                          {PENDING_REASONS.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Comentario explicativo para el siguiente turno (opcional)..."
+                          value={closeShiftJustifications[t.id]?.note || ''}
+                          onChange={(e) =>
+                            setCloseShiftJustifications((prev) => ({
+                              ...prev,
+                              [t.id]: { ...prev[t.id], note: e.target.value }
+                            }))
+                          }
+                          className="w-full p-2 rounded-lg border border-slate-300 text-xs"
+                        />
+                      </div>
+                    ))}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Observaciones generales del relevo (Novedades de recepción)
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Observaciones generales del turno para el relevo
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={closeShiftGeneralNotes}
                   onChange={(e) => setCloseShiftGeneralNotes(e.target.value)}
-                  placeholder="Incidencias de clientes, llaves pendientes, avisos importantes..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  placeholder="Incidencias generales, notas de clientes VIP, novedades de caja..."
+                  className="w-full p-2.5 rounded-xl border border-slate-300 text-xs"
                 />
               </div>
             </div>
 
-            <div className="p-5 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
               <button
                 onClick={() => setIsClosingShiftModal(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleConfirmCloseShift}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
               >
-                <Lock className="w-4 h-4 text-amber-400" />
                 Confirmar Cierre y Generar Acta
               </button>
             </div>
@@ -2440,313 +2427,218 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL 3: VISOR DE ACTA / INFORME INMUTABLE DE CIERRE DE TURNO */}
+      {/* Modal Ver Acta de Cierre */}
       {viewingReportModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">
-                    ACTA INMUTABLE
-                  </span>
-                  <h2 className="text-lg font-bold">Informe de Cierre de Turno</h2>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  ID: {viewingReportModal.id} • Cerrado: {viewingReportModal.closedAt}
+                <h3 className="text-base font-bold">Acta Inmutable de Cierre de Turno</h3>
+                <p className="text-xs text-slate-400">
+                  {viewingReportModal.date} • {viewingReportModal.shiftName}
                 </p>
               </div>
-              <button
-                onClick={() => setViewingReportModal(null)}
-                className="text-slate-400 hover:text-white"
-              >
+              <button onClick={() => setViewingReportModal(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Turno</span>
-                  <strong className="text-slate-900 text-sm">{viewingReportModal.shiftName}</strong>
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                  <span className="text-slate-500">Responsable:</span>{' '}
+                  <strong>{viewingReportModal.userName}</strong>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Recepcionista</span>
-                  <strong className="text-slate-900 text-sm">{viewingReportModal.userName}</strong>
+                <div>
+                  <span className="text-slate-500">Cumplimiento:</span>{' '}
+                  <strong>{viewingReportModal.complianceRate}%</strong>
                 </div>
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <span className="text-emerald-700 block">Cumplimiento</span>
-                  <strong className="text-emerald-900 text-sm">
-                    {viewingReportModal.complianceRate}% ({viewingReportModal.completedCount}/
-                    {viewingReportModal.totalTasks})
-                  </strong>
+                <div>
+                  <span className="text-slate-500">Completadas:</span>{' '}
+                  <strong>{viewingReportModal.completedCount}</strong>
                 </div>
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                  <span className="text-amber-700 block">Transferidas</span>
-                  <strong className="text-amber-900 text-sm">
-                    {viewingReportModal.pendingTransferredCount} tareas
-                  </strong>
+                <div>
+                  <span className="text-slate-500">Transferidas:</span>{' '}
+                  <strong>{viewingReportModal.pendingTransferredCount}</strong>
                 </div>
               </div>
 
               <div>
-                <h3 className="text-xs font-bold uppercase text-slate-500 mb-2">
-                  Desglose de Tareas al Cierre
-                </h3>
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
-                  {viewingReportModal.taskSnapshots.map((snap, idx) => (
-                    <div key={idx} className="p-3 flex items-start justify-between gap-3 text-xs">
-                      <div>
-                        <div className="font-bold text-slate-900">{snap.title}</div>
-                        <div className="text-slate-500">Procedencia: {snap.origin}</div>
-                        {snap.reason && (
-                          <div className="text-amber-800 font-medium mt-1">
-                            Motivo traspaso: {snap.reason} {snap.note ? `— "${snap.note}"` : ''}
-                          </div>
-                        )}
-                      </div>
-                      {getStatusBadge(snap.status)}
-                    </div>
-                  ))}
-                </div>
+                <div className="font-bold text-slate-800 mb-1">Observaciones Generales:</div>
+                <p className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-slate-700">
+                  {viewingReportModal.generalNotes}
+                </p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <strong className="text-slate-800 block mb-1">Observaciones Generales:</strong>
-                <p className="text-slate-600">{viewingReportModal.generalNotes}</p>
+              <div className="space-y-2">
+                <div className="font-bold text-slate-800">Detalle de Tareas del Turno:</div>
+                {(viewingReportModal.taskSnapshots || []).map((snap, idx) => (
+                  <div key={idx} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-slate-900">{snap.title}</div>
+                      <div className="text-slate-500">
+                        {snap.origin} {snap.reason ? `• Motivo: ${snap.reason}` : ''}
+                      </div>
+                    </div>
+                    <span className="font-bold px-2 py-0.5 rounded bg-slate-100">{snap.status}</span>
+                  </div>
+                ))}
               </div>
             </div>
-
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setViewingReportModal(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
               >
-                Cerrar Visor
+                Cerrar Acta
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL 4: TRAZABILIDAD COMPLETA DE UNA TAREA (MÓDULO G) */}
+      {/* Modal Trazabilidad de Tarea */}
       {viewingTaskHistoryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-bold">Historial de Trazabilidad de Tarea</h2>
-                <p className="text-xs text-slate-400">{viewingTaskHistoryModal.title}</p>
-              </div>
-              <button
-                onClick={() => setViewingTaskHistoryModal(null)}
-                className="text-slate-400 hover:text-white"
-              >
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="text-base font-bold">Historial y Trazabilidad de Tarea</h3>
+              <button onClick={() => setViewingTaskHistoryModal(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                <div>
-                  <strong>Fecha original de asignación:</strong> {viewingTaskHistoryModal.originalDate}
-                </div>
-                <div>
-                  <strong>Turno de origen:</strong> {viewingTaskHistoryModal.originShiftName}
-                </div>
-                <div>
-                  <strong>Responsable inicial:</strong> {viewingTaskHistoryModal.originUserName}
-                </div>
-                <div>
-                  <strong>Total de transferencias entre turnos:</strong>{' '}
-                  {viewingTaskHistoryModal.transferCount}
-                </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div>
+                <h4 className="font-bold text-sm text-slate-900">{viewingTaskHistoryModal.title}</h4>
+                <p className="text-slate-600 mt-1">{viewingTaskHistoryModal.description}</p>
               </div>
-
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase text-slate-500">
-                  Línea Temporal de Eventos y Relevos
-                </h3>
+              <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl space-y-1">
+                <div><strong>Fecha original:</strong> {viewingTaskHistoryModal.originalDate}</div>
+                <div><strong>Turno origen:</strong> {viewingTaskHistoryModal.originShiftName}</div>
+                <div><strong>Responsable inicial:</strong> {viewingTaskHistoryModal.originUserName}</div>
+                <div><strong>Total traspasos:</strong> {viewingTaskHistoryModal.transferCount}</div>
+              </div>
+              <div className="space-y-2">
+                <div className="font-bold text-slate-800">Registro cronológico de eventos:</div>
                 {viewingTaskHistoryModal.comments.length === 0 ? (
-                  <p className="text-xs text-slate-500">Sin eventos registrados aún.</p>
+                  <p className="text-slate-500">Sin comentarios o traspasos registrados aún.</p>
                 ) : (
                   viewingTaskHistoryModal.comments.map((c) => (
-                    <div key={c.id} className="p-3 rounded-xl border border-slate-200 text-xs space-y-1">
-                      <div className="flex justify-between font-bold text-slate-800">
-                        <span>
-                          {c.userName} ({c.shiftName})
-                        </span>
-                        <span className="text-slate-400 font-normal">{c.timestamp}</span>
+                    <div key={c.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="font-bold text-slate-900">
+                        {c.userName} ({c.shiftName}) — <span className="font-normal text-slate-500">{c.timestamp}</span>
                       </div>
-                      <p className="text-slate-600">{c.text}</p>
+                      <p className="text-slate-700 mt-1">{c.text}</p>
                     </div>
                   ))
                 )}
               </div>
             </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+              <button
+                onClick={() => setViewingTaskHistoryModal(null)}
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* MODAL 5: CREAR / EDITAR TAREA MAESTRA (DIRECCIÓN) */}
+      {/* Modal Editar Tarea Maestra */}
       {editingTemplate && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSaveTemplate}
-            className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8"
-          >
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <h2 className="text-base font-bold">
-                {editingTemplate.id ? 'Editar Tarea Maestra' : 'Nueva Tarea Maestra'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEditingTemplate(null)}
-                className="text-slate-400 hover:text-white"
-              >
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveTemplate} className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="text-base font-bold">{editingTemplate.id ? 'Editar Tarea Maestra' : 'Nueva Tarea Maestra'}</h3>
+              <button type="button" onClick={() => setEditingTemplate(null)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+            <div className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Nombre de la tarea *</label>
+                <label className="block font-bold mb-1">Nombre de la tarea</label>
                 <input
                   required
-                  type="text"
                   value={editingTemplate.title}
                   onChange={(e) => setEditingTemplate({ ...editingTemplate, title: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Descripción e instrucciones</label>
+                <label className="block font-bold mb-1">Descripción e instrucciones</label>
                 <textarea
                   rows={2}
                   value={editingTemplate.description}
-                  onChange={(e) =>
-                    setEditingTemplate({ ...editingTemplate, description: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  onChange={(e) => setEditingTemplate({ ...editingTemplate, description: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Frecuencia</label>
+                  <label className="block font-bold mb-1">Frecuencia</label>
                   <select
                     value={editingTemplate.frequency}
-                    onChange={(e) =>
-                      setEditingTemplate({ ...editingTemplate, frequency: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    onChange={(e) => setEditingTemplate({ ...editingTemplate, frequency: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   >
                     <option value="DAILY">Diaria</option>
                     <option value="WEEKLY">Semanal</option>
-                    <option value="BIWEEKLY">Quincenal (cada 14 días reales)</option>
-                    <option value="ANNUAL">Anual (fecha exacta)</option>
+                    <option value="BIWEEKLY">Quincenal</option>
+                    <option value="ANNUAL">Anual</option>
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Prioridad</label>
+                  <label className="block font-bold mb-1">Prioridad</label>
                   <select
                     value={editingTemplate.priority}
-                    onChange={(e) =>
-                      setEditingTemplate({ ...editingTemplate, priority: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    onChange={(e) => setEditingTemplate({ ...editingTemplate, priority: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   >
-                    <option value="LOW">Baja</option>
+                    <option value="LOW">Normal</option>
                     <option value="MEDIUM">Media</option>
                     <option value="HIGH">Alta</option>
                     <option value="URGENT">Urgente</option>
                   </select>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
-                  <input
-                    type="text"
-                    value={editingTemplate.category}
-                    onChange={(e) =>
-                      setEditingTemplate({ ...editingTemplate, category: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Hora Límite</label>
-                  <input
-                    type="time"
-                    value={editingTemplate.deadlineTime}
-                    onChange={(e) =>
-                      setEditingTemplate({ ...editingTemplate, deadlineTime: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Turnos en los que debe ejecutarse
-                </label>
+                <label className="block font-bold mb-1">Turnos asignados</label>
                 <div className="flex flex-wrap gap-2">
                   {shifts.map((s) => {
                     const checked = editingTemplate.shiftIds.includes(s.id);
                     return (
-                      <button
-                        type="button"
-                        key={s.id}
-                        onClick={() => {
-                          const next = checked
-                            ? editingTemplate.shiftIds.filter((id) => id !== s.id)
-                            : [...editingTemplate.shiftIds, s.id];
-                          setEditingTemplate({ ...editingTemplate, shiftIds: next });
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                          checked
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-slate-50 text-slate-700 border-slate-300'
-                        }`}
-                      >
-                        {s.name}
-                      </button>
+                      <label key={s.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...editingTemplate.shiftIds, s.id]
+                              : editingTemplate.shiftIds.filter((id) => id !== s.id);
+                            setEditingTemplate({ ...editingTemplate, shiftIds: next });
+                          }}
+                        />
+                        <span>{s.name}</span>
+                      </label>
                     );
                   })}
                 </div>
               </div>
-
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 pt-1">
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={editingTemplate.requiresAdminReview}
-                  onChange={(e) =>
-                    setEditingTemplate({
-                      ...editingTemplate,
-                      requiresAdminReview: e.target.checked
-                    })
-                  }
+                  checked={editingTemplate.active}
+                  onChange={(e) => setEditingTemplate({ ...editingTemplate, active: e.target.checked })}
                 />
-                Requiere validación final de Dirección (estado "Pendiente de revisión")
+                <span className="font-bold">Tarea activa</span>
               </label>
             </div>
-
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingTemplate(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-              >
+              <button type="button" onClick={() => setEditingTemplate(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer"
-              >
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Tarea
               </button>
             </div>
@@ -2754,106 +2646,54 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL 6: CREAR / EDITAR TURNO (DIRECCIÓN) */}
+      {/* Modal Editar Turno */}
       {editingShift && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveShift}
-            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
-          >
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <h2 className="text-base font-bold">Configurar Turno Operativo</h2>
-              <button type="button" onClick={() => setEditingShift(null)}>
-                <X className="w-5 h-5 text-slate-400" />
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveShift} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="text-base font-bold">{editingShift.id ? 'Editar Turno' : 'Nuevo Turno'}</h3>
+              <button type="button" onClick={() => setEditingShift(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="p-6 space-y-4 text-sm">
+            <div className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Nombre del Turno *</label>
+                <label className="block font-bold mb-1">Nombre del turno</label>
                 <input
                   required
-                  type="text"
                   value={editingShift.name}
                   onChange={(e) => setEditingShift({ ...editingShift, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Hora Inicio</label>
+                  <label className="block font-bold mb-1">Hora inicio</label>
                   <input
-                    required
                     type="time"
+                    required
                     value={editingShift.startTime}
                     onChange={(e) => setEditingShift({ ...editingShift, startTime: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Hora Fin</label>
+                  <label className="block font-bold mb-1">Hora fin</label>
                   <input
-                    required
                     type="time"
+                    required
                     value={editingShift.endTime}
                     onChange={(e) => setEditingShift({ ...editingShift, endTime: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
-                Duración calculada:{' '}
-                <strong>
-                  {calculateShiftDuration(editingShift.startTime, editingShift.endTime).formatted}
-                </strong>
-                {calculateShiftDuration(editingShift.startTime, editingShift.endTime).crossesMidnight && (
-                  <span className="ml-2 text-indigo-700 font-bold">(Cruza medianoche +1 día)</span>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Asignar Empleados
-                </label>
-                <div className="space-y-1.5">
-                  {users
-                    .filter((u) => u.role === 'RECEPTIONIST')
-                    .map((emp) => {
-                      const assigned = editingShift.assignedUserIds.includes(emp.id);
-                      return (
-                        <label key={emp.id} className="flex items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={assigned}
-                            onChange={() => {
-                              const next = assigned
-                                ? editingShift.assignedUserIds.filter((id) => id !== emp.id)
-                                : [...editingShift.assignedUserIds, emp.id];
-                              setEditingShift({ ...editingShift, assignedUserIds: next });
-                            }}
-                          />
-                          {emp.name}
-                        </label>
-                      );
-                    })}
                 </div>
               </div>
             </div>
-
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingShift(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-              >
+              <button type="button" onClick={() => setEditingShift(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
-              >
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Turno
               </button>
             </div>
@@ -2861,90 +2701,71 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL 7: CREAR / EDITAR USUARIO (DIRECCIÓN) */}
+      {/* Modal Editar Usuario */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveUser}
-            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
-          >
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <h2 className="text-base font-bold">
-                {editingUser.id ? 'Editar Usuario' : 'Nuevo Empleado'}
-              </h2>
-              <button type="button" onClick={() => setEditingUser(null)}>
-                <X className="w-5 h-5 text-slate-400" />
+        <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveUser} className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="text-base font-bold">{editingUser.id ? 'Editar Usuario' : 'Nuevo Usuario'}</h3>
+              <button type="button" onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="p-6 space-y-4 text-sm">
+            <div className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Nombre completo *</label>
+                <label className="block font-bold mb-1">Nombre completo</label>
                 <input
                   required
-                  type="text"
                   value={editingUser.name}
                   onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Correo corporativo *</label>
+                <label className="block font-bold mb-1">Email</label>
                 <input
-                  required
                   type="email"
+                  required
                   value={editingUser.email}
                   onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Rol</label>
+                  <label className="block font-bold mb-1">Rol</label>
                   <select
                     value={editingUser.role}
                     onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   >
                     <option value="RECEPTIONIST">Recepcionista</option>
                     <option value="ADMIN">Dirección / Admin</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Departamento</label>
+                  <label className="block font-bold mb-1">Departamento</label>
                   <input
-                    type="text"
                     value={editingUser.department}
                     onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
               </div>
-
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingUser.active}
                   onChange={(e) => setEditingUser({ ...editingUser, active: e.target.checked })}
                 />
-                Cuenta activa (permitir inicio de sesión)
+                <span className="font-bold">Cuenta activa</span>
               </label>
             </div>
-
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingUser(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-              >
+              <button type="button" onClick={() => setEditingUser(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
                 Cancelar
               </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
-              >
+              <button type="submit" className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                 Guardar Usuario
               </button>
             </div>
@@ -2955,110 +2776,75 @@ export default function App() {
   );
 }
 
-// Subcomponente Modal para gestión detallada de una tarea por el recepcionista
-function TaskDetailModal({ task, onClose, onUpdateStatus }) {
+// ============================================================================
+// 10. SUBCOMPONENTE MODAL PARA GESTIÓN DETALLADA DE TAREA EN RECEPCIÓN
+// ============================================================================
+function TaskManageModal({ task, onClose, onUpdateStatus }) {
   const [status, setStatus] = useState(task.status);
   const [comment, setComment] = useState('');
   const [blockReason, setBlockReason] = useState('Dependencia de terceros');
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold">Gestión y Bitácora de Tarea</h2>
-            <p className="text-xs text-slate-400">{task.category}</p>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+    <div className="fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+        <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+          <h3 className="text-base font-bold">Gestionar Tarea Operativa</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div className="p-5 space-y-4 text-xs">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">{task.title}</h3>
-            <p className="text-sm text-slate-600 mt-1">{task.description}</p>
-            {task.instructions && (
-              <div className="mt-2 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
-                <strong>Instrucciones operativas:</strong> {task.instructions}
-              </div>
-            )}
+            <h4 className="font-bold text-sm text-slate-900">{task.title}</h4>
+            <p className="text-slate-600 mt-1">{task.description}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block font-bold mb-1">Estado de la tarea</label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full p-2.5 rounded-xl border border-slate-300"
+            >
+              <option value="PENDING">Pendiente</option>
+              <option value="IN_PROGRESS">En curso</option>
+              <option value="COMPLETED">Completada</option>
+              <option value="BLOCKED">Bloqueada</option>
+            </select>
+          </div>
+
+          {status === 'BLOCKED' && (
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Cambiar Estado</label>
+              <label className="block font-bold mb-1 text-rose-700">Motivo del bloqueo</label>
               <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-rose-300 bg-rose-50"
               >
-                <option value="PENDING">Pendiente</option>
-                <option value="IN_PROGRESS">En curso</option>
-                <option value="COMPLETED">Completada</option>
-                <option value="BLOCKED">Bloqueada (Incidencia)</option>
+                {PENDING_REASONS.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
               </select>
             </div>
-
-            {status === 'BLOCKED' && (
-              <div>
-                <label className="block text-xs font-bold text-rose-700 mb-1">Motivo de bloqueo</label>
-                <select
-                  value={blockReason}
-                  onChange={(e) => setBlockReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-rose-300 bg-rose-50 text-sm"
-                >
-                  {PENDING_REASONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+          )}
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Añadir observación o nota de relevo
-            </label>
+            <label className="block font-bold mb-1">Añadir nota u observación</label>
             <textarea
-              rows={2}
+              rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Escribe detalles útiles para tus compañeros o dirección..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              placeholder="Escribe detalles sobre la gestión realizada o el motivo por el que queda pendiente..."
+              className="w-full p-2.5 rounded-xl border border-slate-300"
             />
-          </div>
-
-          {/* Historial de comentarios previos */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <div className="text-xs font-bold text-slate-500 uppercase">
-              Historial de notas ({task.comments.length})
-            </div>
-            {task.comments.length === 0 ? (
-              <p className="text-xs text-slate-400">No hay notas previas en esta tarea.</p>
-            ) : (
-              task.comments.map((c) => (
-                <div key={c.id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                  <div className="flex justify-between font-bold text-slate-700">
-                    <span>
-                      {c.userName} ({c.shiftName})
-                    </span>
-                    <span className="text-slate-400 font-normal">{c.timestamp}</span>
-                  </div>
-                  <p className="text-slate-600 mt-0.5">{c.text}</p>
-                </div>
-              ))
-            )}
           </div>
         </div>
 
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-          >
+          <button onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">
             Cancelar
           </button>
           <button
